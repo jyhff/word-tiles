@@ -1,0 +1,3536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>词灵牌局 · 拼词打词灵</title>
+<style>
+  :root{
+    --bg:#F3F3F7; --surface:#fff; --surface-2:#F8F8FA;
+    --line:#E6E6EC; --line-strong:#D3D3DC;
+    --ink:#17171C; --ink-2:#6B6B76; --ink-3:#9A9AA5;
+    --brand:#4B3FE3; --brand-soft:#EFEDFF;
+    --ok:#0E9384; --warn:#C2410C;
+    --r:14px;
+    --font:"SF Pro Text","PingFang SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:400 14px/20px var(--font);-webkit-font-smoothing:antialiased}
+  .app{max-width:1120px;margin:0 auto;padding:28px 24px 48px}
+
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:36px;height:36px;border-radius:10px;background:var(--brand);color:#fff;display:grid;place-items:center;font:600 16px/1 var(--font)}
+  h1{margin:0;font:600 20px/1.2 var(--font);letter-spacing:-.3px}
+  .sub{margin:4px 0 0;font:400 12px/18px var(--font);color:var(--ink-2)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:72px}
+  .stat b{display:block;font:600 16px/20px var(--font)}
+  .stat span{display:block;font:400 11px/16px var(--font);color:var(--ink-2)}
+  .stat.hot b{color:var(--brand)}
+
+  .board{display:grid;grid-template-columns:1fr 312px;gap:20px;align-items:start}
+  @media(max-width:940px){.board{grid-template-columns:1fr}}
+
+  .table{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative;overflow:hidden}
+  .table::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(420px 200px at 15% 0%,rgba(75,63,227,.055),transparent 70%),
+               radial-gradient(320px 180px at 95% 100%,rgba(14,147,132,.05),transparent 70%)}
+  .zone{position:relative;margin-bottom:18px}
+  .zone-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font:500 12px/18px var(--font);color:var(--ink-2);margin-bottom:10px}
+  .zone-hd em{font-style:normal;color:var(--ink-3);font-weight:400}
+
+  /* 拼写台 */
+  .slotbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    min-height:76px;padding:12px;border:1px dashed var(--line-strong);border-radius:10px;
+    background:var(--surface-2);
+  }
+  .slot{
+    appearance:none;padding:0;cursor:pointer;
+    width:44px;height:56px;border-radius:8px;background:#fff;border:1px solid var(--line-strong);
+    display:grid;place-items:center;font:600 22px/1 var(--font);color:var(--ink);
+    transition:border-color .12s,color .12s,background .12s;
+  }
+  .slot:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+  .slotbar .empty{margin-right:auto}
+  .slotbar .meta{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .preview{font:600 20px/1 var(--mono);color:var(--brand)}
+  .preview.bad{color:var(--ink-3)}
+  .arrow{color:var(--ink-3);font-size:12px}
+
+  /* 字母牌 */
+  .hand{display:flex;flex-wrap:wrap;gap:7px;min-height:96px;align-items:center;padding:4px 0}
+  .ltile{
+    position:relative;width:68px;height:84px;flex:0 0 auto;background:#fff;
+    border:1px solid var(--line-strong);border-radius:10px;
+    box-shadow:0 1px 0 rgba(23,23,28,.04),0 2px 6px rgba(23,23,28,.05);
+    display:grid;place-items:center;cursor:pointer;appearance:none;
+    transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease;
+    font-family:var(--font);
+  }
+  .ltile .ch{font:600 30px/1 var(--font);letter-spacing:-1px}
+  .ltile .pt{position:absolute;right:6px;bottom:4px;font:500 10px/12px var(--mono);color:var(--ink-3)}
+  .ltile:hover{transform:translateY(-2px);border-color:var(--ink-3)}
+  .ltile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .ltile.sel{transform:translateY(-10px);border-color:var(--brand);box-shadow:0 8px 18px rgba(75,63,227,.22);background:var(--brand-soft)}
+  .ltile.hint{box-shadow:0 0 0 2px var(--ok) inset}
+  .ltile .ord{
+    position:absolute;left:5px;top:4px;font:600 10px/1 var(--font);color:#fff;
+    background:var(--brand);border-radius:999px;width:16px;height:16px;display:grid;place-items:center;
+  }
+  .ltile.shake{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  /* 词义提示条 */
+  .glossline{
+    display:none;align-items:center;gap:9px;flex-wrap:wrap;
+    margin-top:10px;padding:9px 12px;border-radius:9px;
+    background:var(--surface-2);border:1px solid var(--line);
+    font:400 13px/20px var(--font);color:var(--ink-2);
+  }
+  .glossline.on{display:flex}
+  .glossline .tag{
+    font:500 10px/16px var(--font);color:var(--brand);background:var(--brand-soft);
+    border-radius:999px;padding:2px 9px;letter-spacing:.3px;
+  }
+  .glossline .gw{font:600 15px/20px var(--mono);color:var(--ink);letter-spacing:.6px}
+  .glossline .gd{color:#3D3663}
+  .glossline .gs{font:600 13px/20px var(--mono);color:var(--brand)}
+
+  /* 战报卡片 */
+  .played{display:flex;flex-wrap:wrap;gap:8px;min-height:40px;align-items:flex-start;padding-top:2px}
+  .chip{
+    display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;
+    background:var(--brand-soft);border:1px solid #DCD6FF;border-radius:10px;
+    padding:6px 10px;max-width:230px;
+  }
+  .chip .cw{display:flex;align-items:baseline;gap:6px;font:500 13px/18px var(--mono);color:#2A2160}
+  .chip .cw b{font:600 10px/1 var(--font);color:var(--brand)}
+  .chip .cg{font:400 11px/16px var(--font);color:#5B5486}
+  .empty{font:400 12px/18px var(--font);color:var(--ink-3)}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;position:relative}
+  .btn{appearance:none;border:1px solid var(--line-strong);background:#fff;color:var(--ink);
+    font:500 13px/20px var(--font);padding:9px 16px;border-radius:10px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s,opacity .12s}
+  .btn:hover{border-color:var(--ink-3)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#3C31C8;border-color:#3C31C8}
+  .btn.ghost{background:transparent;border-color:var(--line)}
+  .btn:disabled{opacity:.38;cursor:not-allowed}
+  .btn:disabled:hover{border-color:var(--line-strong)}
+
+  .side{display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .card-hd{font:500 12px/18px var(--font);color:var(--ink-2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .bar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:var(--brand);transition:width .25s ease}
+  .barrow{display:flex;justify-content:space-between;font:400 11px/16px var(--font);color:var(--ink-3);margin-top:6px}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font:400 12px/18px var(--font);color:var(--ink-2)}
+  .setrow .lab{flex:0 0 auto}
+  .seg{display:flex;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:2px}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--ink-2);font:500 11px/18px var(--font);padding:4px 9px;border-radius:7px;cursor:pointer;transition:background .12s,color .12s}
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(23,23,28,.12)}
+  .kv{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font:400 12px/18px var(--font);color:var(--ink-2)}
+  .kv:first-child{border-top:0}
+  .kv b{color:var(--ink);font-weight:500;font-family:var(--mono)}
+  .msg{margin-top:10px;padding:9px 11px;border-radius:9px;background:var(--brand-soft);font:400 12px/18px var(--font);color:#2A2160}
+  .msg.warn{background:#FFF1E8;color:#8A3A12}
+
+  .log{max-height:200px;overflow:auto;font:400 12px/18px var(--font)}
+  .li{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);color:var(--ink-2)}
+  .li:first-child{border-top:0}
+  .li i{font-style:normal;color:var(--ink-3);font-family:var(--mono);font-size:11px;flex:0 0 24px}
+  .li b{color:var(--ink);font-weight:500;font-family:var(--mono)}
+
+  .modal{position:fixed;inset:0;background:rgba(20,20,26,.44);display:none;align-items:flex-start;justify-content:center;padding:40px 20px;z-index:40;overflow:auto}
+  .modal.open{display:flex}
+  .sheet{background:#fff;border-radius:16px;max-width:720px;width:100%;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .sheet h2{margin:0 0 4px;font:600 18px/26px var(--font)}
+  .sheet .lead{margin:0 0 18px;color:var(--ink-2);font:400 13px/20px var(--font)}
+  .sheet h3{margin:20px 0 8px;font:600 14px/20px var(--font)}
+  .sheet p{margin:6px 0;color:var(--ink-2);font:400 13px/21px var(--font)}
+  .sheet table{width:100%;border-collapse:collapse;margin:8px 0;font:400 12px/18px var(--font)}
+  .sheet th,.sheet td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .sheet th{color:var(--ink-2);font-weight:500;background:var(--surface-2)}
+  .sheet code,.sheet pre{font-family:var(--mono);font-size:12px}
+  .sheet pre{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow:auto;line-height:18px;color:#2A2A33}
+  .sheet .x{position:sticky;top:0;float:right;border:0;background:var(--surface-2);color:var(--ink-2);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px}
+
+  .win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,20,26,.5);z-index:50;padding:20px}
+  .win.open{display:flex}
+  .win-card{background:#fff;border-radius:18px;padding:32px;max-width:460px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+  .win-card h2{margin:0 0 6px;font:600 24px/32px var(--font);color:var(--brand)}
+  .win-card p{margin:0 0 18px;color:var(--ink-2);font:400 13px/20px var(--font)}
+  .win-list{text-align:left;margin:0 0 20px;padding:0;list-style:none;max-height:220px;overflow:auto}
+  .win-list li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--surface-2);margin-bottom:6px;font:400 12px/18px var(--font);color:var(--ink-2)}
+  .win-list .wl{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .win-list .wg{font-size:11px;line-height:16px;color:var(--ink-3)}
+  .win-list b{color:var(--ink);font-family:var(--mono);font-weight:500}
+  .win-list .pts{flex:0 0 auto;font-family:var(--mono)}
+
+  @media(max-width:640px){
+    .app{padding:20px 14px 40px}
+    .ltile{width:56px;height:72px}
+    .ltile .ch{font-size:24px}
+    .slot{width:36px;height:48px;font-size:18px}
+    .stats{gap:6px}
+    .stat{min-width:64px;padding:7px 10px}
+  }
+
+  /* ================= v2 词灵牌局 ================= */
+  .hud{display:flex;gap:8px;flex-wrap:wrap}
+  .citybar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-6px 0 18px;
+    padding:9px 13px;border:1px solid #DCE9E4;border-radius:11px;background:linear-gradient(100deg,#F1FAF6,#FBFDFC);
+    font:400 12px/18px var(--font);color:#2F4A42}
+  .citybar .ctag{font:600 10px/16px var(--font);color:#0E7A63;background:#DDF3EB;border-radius:999px;padding:2px 9px;letter-spacing:.5px}
+  .citybar b{font:600 13px/18px var(--font);color:#12463A}
+  .hex-tag{font:600 9px/14px var(--font);border-radius:999px;padding:1px 7px;margin-left:2px;vertical-align:1px}
+  .hex-tag.t1{background:#EDEEF2;color:#5A5A66}
+  .hex-tag.t2{background:#FFF2D9;color:#996100}
+  .hex-tag.t3{background:#EFE8FF;color:#5B3DBD}
+  .stat.gold b{color:#B45309}
+  .stat.hearts b{color:#D62A4A;letter-spacing:2px;font-size:15px}
+  .stat.boss b{color:#D62A4A}
+
+  .phasetab{display:flex;gap:6px;margin-bottom:14px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:4px}
+  .phasetab button{flex:1;appearance:none;border:0;background:transparent;border-radius:8px;padding:8px 10px;cursor:pointer;font:500 12px/18px var(--font);color:var(--ink-2)}
+  .phasetab button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(23,23,28,.14)}
+  .phasetab button:disabled{cursor:default;opacity:.55}
+
+  /* 敌人 */
+  .enemy{display:flex;gap:14px;align-items:center;border:1px solid #F0D6DC;border-radius:12px;padding:14px;background:linear-gradient(120deg,#FFF7F8,#FFFDFC)}
+  .enemy.boss{border-color:#EBB7C1;background:linear-gradient(120deg,#FFF1F3,#FFFBFC)}
+  .sigil{flex:0 0 auto;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;
+    font:600 26px/1 var(--font);color:#fff;background:linear-gradient(140deg,#E0556F,#A81E3B);
+    box-shadow:0 6px 14px rgba(168,30,59,.25)}
+  .enemy-main{flex:1;min-width:0}
+  .enemy-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .enemy-hd b{font:600 15px/20px var(--font)}
+  .tagline{font:500 10px/16px var(--font);border-radius:999px;padding:2px 8px;background:#FFE4E9;color:#A81E3B}
+  .tagline.armor{background:#EEF0F3;color:#4A4A55}
+  .hpbar{position:relative;height:16px;border-radius:999px;background:#F2E5E8;overflow:hidden}
+  .hpbar > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#E0556F,#B31F40);transition:width .35s ease}
+  .hpbar > span{position:absolute;inset:0;display:grid;place-items:center;font:600 10px/1 var(--mono);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .enemy-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font:400 11px/16px var(--font);color:var(--ink-2)}
+  .hits{font:600 12px/16px var(--font);color:#C2405A;letter-spacing:2px}
+
+  /* 商店 */
+  .shopbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .shopbar .lab{font:400 12px/18px var(--font);color:var(--ink-2)}
+  .shop{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  @media(max-width:640px){.shop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .scard{position:relative;border:1px solid var(--line-strong);border-radius:11px;background:#fff;padding:9px 8px 8px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .12s,border-color .12s,box-shadow .12s}
+  .scard:hover{transform:translateY(-2px);border-color:var(--brand);box-shadow:0 6px 16px rgba(75,63,227,.14)}
+  .scard .ch{font:600 26px/1 var(--font)}
+  .scard .pt{font:500 10px/12px var(--mono);color:var(--ink-3)}
+  .scard .price{font:600 11px/16px var(--font);color:#B45309;background:#FFF4E2;border-radius:999px;padding:1px 8px}
+  .scard.sold{opacity:.35;cursor:default;transform:none;box-shadow:none;border-color:var(--line)}
+  .scard.sold:hover{transform:none;border-color:var(--line)}
+  .scard.locked::after{content:"锁";position:absolute;top:5px;right:6px;font:500 9px/1 var(--font);color:var(--brand)}
+  .scard.poor .price{color:#9A9AA5;background:var(--surface-2)}
+
+  /* 手牌星级 */
+  .ltile.gold{border-color:#E0B44A;background:linear-gradient(180deg,#FFFBEF,#FFF3D6);box-shadow:0 2px 8px rgba(224,180,74,.35)}
+  .ltile.gold .ch{color:#8A5A00}
+  .ltile.gold .pt{color:#A87500}
+  .ltile .st{position:absolute;right:5px;top:4px;font:600 9px/1 var(--font);color:#B4842A}
+
+  /* 羁绊 */
+  .syn{display:flex;flex-direction:column;gap:7px}
+  .synrow{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:8px;font:400 12px/16px var(--font);color:var(--ink-2)}
+  .synrow .nm{font:500 11px/16px var(--font);color:var(--ink-2)}
+  .pips{display:flex;gap:3px}
+  .pips i{width:9px;height:9px;border-radius:3px;background:var(--line)}
+  .pips i.on{background:var(--brand)}
+  .pips i.act{background:#B45309}
+  .synrow.on .nm{color:#B45309}
+  .synrow .lv{font:600 10px/16px var(--mono);color:var(--ink-3)}
+
+  /* 遗物 */
+  .relics{display:flex;flex-wrap:wrap;gap:6px}
+  .relic{display:flex;flex-direction:column;gap:1px;border:1px solid #DDD8FF;background:var(--brand-soft);border-radius:9px;padding:5px 9px;max-width:100%}
+  .relic b{font:600 11px/16px var(--font);color:#2A2160}
+  .relic span{font:400 10px/14px var(--font);color:#5B5486}
+
+  /* 选择卡（遗物/奖励） */
+  .picks{display:grid;grid-template-columns:1fr;gap:8px;margin:14px 0 6px}
+  @media(min-width:560px){.picks{grid-template-columns:repeat(3,1fr)}}
+  .pick{text-align:left;appearance:none;border:1px solid var(--line-strong);background:#fff;border-radius:11px;padding:12px;cursor:pointer;transition:border-color .12s,transform .12s}
+  .pick:hover{border-color:var(--brand);transform:translateY(-2px)}
+  .pick b{display:block;font:600 13px/18px var(--font);color:var(--ink);margin-bottom:3px}
+  .pick span{font:400 11px/16px var(--font);color:var(--ink-2)}
+  .pick small{display:block;margin-top:6px;font:500 10px/14px var(--font);color:var(--brand)}
+
+  .settle{display:flex;flex-direction:column;gap:2px;margin:10px 0;font:400 12px/18px var(--font);color:var(--ink-2)}
+  .settle .r{display:flex;justify-content:space-between;gap:10px}
+  .settle .r b{font-family:var(--mono);color:var(--ink)}
+  .newWords{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+  .newWords span{font:400 11px/16px var(--font);background:var(--brand-soft);color:#2A2160;border-radius:999px;padding:2px 8px}
+  .newWords span i{font-style:normal;font-family:var(--mono);color:var(--ink-3)}
+
+  .msgline{font:400 12px/18px var(--font);color:var(--ink-2);margin-top:8px}
+  .msgline.warn{color:#B2410F}
+  .mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .btn.sm{padding:5px 10px;font-size:11px;line-height:16px;border-radius:8px}
+
+  .enemy2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .nextbox{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface-2);font:400 11px/16px var(--font);color:var(--ink-2)}
+  .nextbox b{display:block;color:var(--ink);font:600 12px/18px var(--font)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">Aa</div>
+      <div>
+        <h1>词灵牌局</h1>
+        <p class="sub">拼词打词灵 · 8 回合 Roguelike。买字母、升羁绊、拼出单词把对手打碎。</p>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="stat gold"><b id="hudGold">8</b><span>金币</span></div>
+      <div class="stat"><b id="hudRound">1 / 8</b><span>回合</span></div>
+      <div class="stat hearts"><b id="hudHearts">♥♥♥</b><span>生命</span></div>
+      <div class="stat"><b id="hudSyn">0</b><span>激活羁绊</span></div>
+      <div class="stat"><b id="hudCodex">0</b><span>已习得词</span></div>
+    </div>
+  </header>
+
+  <div class="citybar" id="citybar">
+    <span class="ctag">城邦</span>
+    <b id="cityName">—</b>
+    <span id="cityDesc"></span>
+  </div>
+
+  <main class="board">
+    <section class="table">
+      <div class="zone">
+        <div class="enemy" id="enemyCard">
+          <div class="sigil" id="enemySigil">词</div>
+          <div class="enemy-main">
+            <div class="enemy-hd">
+              <b id="enemyName">词灵</b>
+              <span class="tagline" id="enemyTag">特性</span>
+              <span class="tagline armor" id="enemyArmor">护甲 0</span>
+            </div>
+            <div class="hpbar"><i id="hpFill"></i><span id="hpText">0 / 0</span></div>
+            <div class="enemy-foot">
+              <span id="enemyRule">—</span>
+              <span class="hits" id="enemyHits">●●●</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phasetab" id="phasetab">
+        <button data-phase="prep" id="tabPrep">① 备战 · 买字母</button>
+        <button data-phase="battle" id="tabBattle">② 战斗 · 拼词</button>
+      </div>
+
+      <div id="prepPanel">
+        <div class="zone">
+          <div class="shopbar">
+            <span class="lab" id="shopNote">字母商店 · 刷新 2 金，锁定免费</span>
+            <span class="mini" style="margin:0">
+              <button class="btn sm" id="btnReroll">刷新 2g</button>
+              <button class="btn sm ghost" id="btnLock">锁定</button>
+            </span>
+          </div>
+          <div class="shop" id="shop"></div>
+        </div>
+        <div class="zone">
+          <div class="zone-hd">赛程 <em>每回合一只词灵，第 8 回合是 Boss</em></div>
+          <div class="enemy2" id="schedule"></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btnStart">开战</button>
+          <button class="btn ghost" id="btnNew">重开牌局</button>
+          <button class="btn ghost" id="btnRules">规则</button>
+        </div>
+        <div class="msgline" id="shopMsg"></div>
+      </div>
+
+      <div id="battlePanel" style="display:none">
+        <div class="zone">
+          <div class="zone-hd">拼写台 <em>点字母拼词，点已选格子可撤回</em></div>
+          <div class="slotbar" id="slotbar"></div>
+          <div class="glossline" id="glossLine"></div>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn primary" id="btnPlay">攻击</button>
+            <button class="btn" id="btnClear">清空</button>
+            <button class="btn ghost" id="btnSwap">换一张</button>
+            <button class="btn ghost" id="btnHint">提示</button>
+            <button class="btn ghost" id="btnRules2">规则</button>
+          </div>
+          <div class="msgline" id="msg"></div>
+        </div>
+      </div>
+
+      <div class="zone">
+        <div class="zone-hd">字母区 <em id="handHint">0 / 10</em></div>
+        <div class="hand" id="hand"></div>
+      </div>
+
+      <div class="zone" style="margin-bottom:0">
+        <div class="zone-hd">战报 <em>本回合打出的词、伤害与特性判定</em></div>
+        <div class="played" id="battleLog"></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <div class="card-hd"><span>战况</span><span id="phaseTag">备战</span></div>
+        <div class="kv"><span>回合伤害</span><b id="bDmg">0</b></div>
+        <div class="kv"><span>剩余攻击</span><b id="bHits">0</b></div>
+        <div class="kv"><span>连击倍率</span><b id="bCombo">×1.0</b></div>
+        <div class="kv"><span>上词</span><b id="bLast">—</b></div>
+        <div class="kv"><span>词库进度</span><b id="bCodex">0 / 2084</b></div>
+        <div id="msg2"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span>词灵羁绊</span><span id="synNote">—</span></div>
+        <div class="syn" id="syn"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span>遗物 / 海克斯</span><span id="relicNote">0 件</span></div>
+        <div class="relics" id="relics"></div>
+        <div class="relics" id="hexes" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span>设置</span><span id="poolInfo">2084 词</span></div>
+        <div class="setrow">
+          <span class="lab">难度</span>
+          <div class="seg" data-key="tier">
+            <button data-v="starter">入门</button>
+            <button data-v="core">进阶</button>
+            <button data-v="hard">挑战</button>
+          </div>
+        </div>
+        <div class="setrow">
+          <span class="lab">大小写</span>
+          <div class="seg" data-key="case">
+            <button data-v="upper">大写</button>
+            <button data-v="lower">小写</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span>日志</span></div>
+        <div class="log" id="log"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <button class="x" id="btnCloseRules" aria-label="关闭">×</button>
+    <h2>词灵牌局 · 规则</h2>
+    <p class="lead">拼词对抗词灵：8 个回合，每回合先买字母备战，再拼 3 个词把它打碎。词灵打不死你，但会吃掉你一颗心。</p>
+
+    <h3>1. 一局的结构</h3>
+    <p>一局 = 8 个回合，第 8 回合是 Boss。每回合分两步：<b>备战</b>（花金币买字母、调整手牌）→ <b>战斗</b>（对着一只词灵拼词）。</p>
+    <p>每回合有 <b>4 次攻击机会</b>。4 次之内把词灵血量打到 0 就算过关；没打完就失败，扣 1 颗心，直接进入下一回合。3 颗心用完即牌局结束，输给 Boss 也会直接结束。</p>
+    <p>过关奖励：金币 +3，并在第 3、6 回合通关后三选一拿遗物。</p>
+
+    <h3>2. 备战：商店与三合升星</h3>
+    <p>商店每次刷新 5 张字母，价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区上限 10 张，买满了要先拼词腾位置。</p>
+    <p><b>三合升星</b>：字母区里凑齐 3 张相同字母，自动合成 1 张<b>金星</b>字母，它算 3 张牌、面值 ×3（比如金星 E 是 3 分，金星 Q 是 30 分），拼词时仍只当 1 个字母用。这是打高伤害的主要手段。</p>
+    <p>每回合开始自动 +5 金，另有存款利息：每 10 金 +1，最多 +3。</p>
+
+    <h3>3. 战斗：伤害怎么算</h3>
+    <p>拼出合法单词（≥3 字母）并点「攻击」，造成的伤害 =</p>
+<pre>伤害 = (字母面值之和 + (长度-3)×3 + 长词加成) × 连击倍率 × 羁绊加成
+连击倍率 = min(2.2, 1 + 0.1 × 本次连击数)      // 本回合内连续拼对才涨，拼错/换牌清零
+实际扣血 = max(1, 伤害 - 护甲)                  // 稀有字母羁绊可破甲</pre>
+    <p><b>字母不会被消耗</b>，打出的词只受「每回合同一个词只能打一次」限制——所以字母区就是你的部队，买字母是在提升部队质量。金币除了买字母，还可以花 1 金换掉一张不想要的字母（拼不出词时免费）。</p>
+    <p>词灵有 <b>护甲</b>，每击先扣护甲值再扣血。词灵还有一条 <b>特性</b>，比如只吃 6 字母以上的长词、免疫含 e 的词、只有包含稀有大写字母（J Q X Z）的词才能破甲。战斗中点「规则」可以随时看。</p>
+
+    <h3>4. 词灵羁绊（按单词的词性算）</h3>
+    <table>
+      <thead><tr><th>羁绊</th><th>2 张</th><th>4 张</th><th>6 张</th></tr></thead>
+      <tbody>
+        <tr><td>名词 n.</td><td>伤害 +15%</td><td>+30%</td><td>+50%</td></tr>
+        <tr><td>动词 v.</td><td>连击步进 +0.1</td><td>+0.2</td><td>+0.35</td></tr>
+        <tr><td>形容词 a.</td><td>每回合首个词 +1 金</td><td>提示多给 1 个词</td><td>商店 -1 金</td></tr>
+        <tr><td>长词 ≥7</td><td>伤害 +8 固定</td><td>+18 固定</td><td>—</td></tr>
+        <tr><td>稀有 JQ XZ</td><td>无视护甲</td><td>伤害 ×1.5</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p>羁绊数字 = 字母区里<b>能拼出该词性单词的字母数量</b>。你拼出一个名词，就有一张名词牌；拼出一个 7 字母的长词，就往长词羁绊里塞一张。所以想吃什么羁绊，就多拼那类词。</p>
+
+    <h3>5. 遗物</h3>
+    <p>通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店半价、字母区 +2、利息上限 +2、免费刷新、保留金星等。</p>
+
+    <h3>6. 城邦（每局随机）</h3>
+    <p>开局随机抽一个城邦，整局生效，同样的打法在不同城邦里收益完全不同：</p>
+    <table>
+      <thead><tr><th>城邦</th><th>效果</th></tr></thead>
+      <tbody>
+        <tr><td>词灵市集</td><td>开局 +5 金，每回合收入 +1 金</td></tr>
+        <tr><td>字母熔炉</td><td>商店所有字母 -1 金，但词灵血量 +10%</td></tr>
+        <tr><td>风暴竞技场</td><td>每回合攻击次数 +1，但词灵血量 +25%</td></tr>
+        <tr><td>学者回廊</td><td>学会一个新词 +4 金，但词灵血量 +10%</td></tr>
+        <tr><td>长词荒野</td><td>6 字母以上的词伤害 +30%</td></tr>
+        <tr><td>词灵巢穴</td><td>每回合开始随机送 1 张字母</td></tr>
+        <tr><td>静默之湖</td><td>连击上限 3.0，连击步进 +0.05</td></tr>
+      </tbody>
+    </table>
+
+    <h3>7. 海克斯（第 1、4、7 回合）</h3>
+    <p>开局、第 4 回合、第 7 回合各来一次三选一，分银 / 金 / 彩三档，越稀有效果越夸张：银＝点金手（每回合 +3 金）、先手（首词 ×2）、万能 E；金＝锋刃（每击 +6 真实伤害）、星辉（金星面值 +5）、备席（字母区 +2）；彩＝词力共鸣（全词 +25%）、破甲（无视 3 护甲）、狂风（攻击次数 +1）。</p>
+
+    <h3>8. 词库</h3>
+    <p>内置 2084 个 3–8 字母常用词，<b>任何词都能打</b>，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</p>
+    <table>
+      <thead><tr><th>难度</th><th>字母区上限</th><th>商店格数</th><th>词灵血量</th></tr></thead>
+      <tbody>
+        <tr><td>入门</td><td>14</td><td>5</td><td>×0.85</td></tr>
+        <tr><td>进阶</td><td>12</td><td>5</td><td>×1.00</td></tr>
+        <tr><td>挑战</td><td>12</td><td>4</td><td>×1.15</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:18px"><button class="btn primary" id="btnCloseRules2">开始牌局</button></p>
+  </div>
+</div>
+
+<div class="win" id="win">
+  <div class="win-card" style="max-width:520px">
+    <h2 id="winTitle">回合结算</h2>
+    <p id="winSub"></p>
+    <div id="winBody"></div>
+    <div id="winActions" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<script>
+/* ========================= 词库 ========================= */
+const WORDS = `
+act add age air all and ant any arm art ask bad bag ban bar bat bed bee beg bet bid big bit box boy bus but buy can cap car cat cop cow cry cup cut dad day did die dig dog dry ear eat egg end eye fan far fat few fig fit fix fly fog fox fun gas get god got gun guy hat hen her hid him his hit hot how hug hut ice ill ink its jam job joy key kid kit lab lag lap law lay leg lie lip log lot low mad man map may men met mix mom mud net new nod nor not now oak odd off oil old one our out owl own pay pen pet pie pig pin pit pot put rag ran rat raw red rid rod row rub run sad saw say sea see set sew she shy sin sit six ski sky son spy sun tab tag tap tax tea ten the tie tip toe ton top toy try two use van war was way web wet who why win wit wow yes yet you zip zoo
+able acid army aunt away baby back ball band bank base bath bear beat been bell belt best bird blue boat body bone book boot born both bowl boss busy cake call calm came camp card care case cash cast cave cell chat chef city claw clay clip club coat code coin cold come cook cool copy corn cost crab crop dark data date dawn days dead deal deer desk dirt dish door down draw drop drum duck dust duty each earn ease east easy echo edge else even ever exam exit face fact fail fair fall farm fast fear feed feel feet fell felt file fill film find fine fire firm fish five flag flat flow food foot fork form fort four free frog from fuel full fund game gate gift girl give glad goal goat goes gold golf gone good gray grew grow hair half hall hand hard harm hate have head heal hear heat held hell help here hero hide high hill hire hold hole home hope host hour huge hunt hurt idea inch into iron item jack join jump just keep kept kick kind king kiss knee knew know lack lady lake lamp land lane last late lawn lead leaf lean left lend less life lift like line link lion list live load lock long look lose loss loud love luck mail main make mall many mark mask meal mean meat meet menu mild mile milk mind mine miss mode moon more most move much must name near neck need news next nice nine none noon nose note noun obey once only open oven over pack page paid pain pair palm park part pass past path peak pear peer pick pile pine pink pipe plan play plot plus poem poet pool poor pork port post pull pump pure push quit race rain rank rare rate read real rear rent rest rice rich ride ring rise risk road rock role roof room root rope rose rule rush safe sail salt same sand save seat seed seek seem seen self sell send sent ship shop shot show shut sick side sign sing sink site size skin slip slow snow soap sock soft soil sold song soon sort soul soup spot star stay step stir stop such suit sure swim take talk tall tank tape task team tear tell tend tent term test than that them then they thin this thus tide tidy time tiny tone tool tour town tree trip true tune turn twin type unit upon urge used user vast verb very view vote wait wake walk wall want warm wash wave ways weak wear week well went were west what when wide wife wild will wind wine wing wipe wire wise wish with wood wool word work yard year your zero zone
+about above actor admit adult after again agent agree ahead alarm album alive allow alone along alter among anger angle angry apart apple apply argue arise array aside asset audio audit avoid awake award aware badly baker beach began begin begun being below bench birth black blank blast blind block blood board boost brain brand brave bread break breed brick bride brief bring broad broke brown brush build built buyer cabin cable camel candy carry catch cause chain chair chaos charm chart chase cheap check chess chest chief child china chose civil claim class clean clear click climb clock close cloud coach coast could count court cover craft crash cream crime cross crowd crown curve cycle daily dance dated dealt death debut delay delta dense depth dirty doubt dozen draft drama drawn dress drink drive drove drown dying eager early earth eight elite empty enemy enjoy enter entry equal error essay event every exact exist extra faith false fault favor feast fiber field fifth fifty fight final first fixed flame flash fleet flesh float flood floor flour fluid focus force forge forth forty forum found frame fraud fresh front frost fruit fully funny giant given glass globe glory grace grade grain grand grant grape graph grasp grass grave great green greet grief gross group grown guard guess guest guide happy harsh haste hatch heart heavy hedge hello hence hobby honey honor horse hotel house human humor hurry ideal image imply index inner input irony issue ivory jelly joint judge juice knife knock label labor large laser later laugh layer learn lease least leave legal lemon level lever light limit linen liver lobby local logic loose lorry lover lower loyal lucky lunch magic major maker maple march match maybe mayor medal media mercy merge merit metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music naked nasty naval nerve never newly night noble noise north novel nurse ocean offer often older olive onion opera orbit order organ other ought ounce outer owner oxide paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch place plain plane plant plate point polar porch pound power press price pride prime print prior prize probe proof proud prove queen query quest queue quick quiet quite quote radar radio raise rally ranch range rapid ratio reach react ready realm rebel refer reign relax relay renew reply rider ridge rifle right rigid rival river roast robot rocky roman rough round route royal rugby ruler rural sadly saint salad sauce scale scare scene scent scope score scout screw sense serve seven shade shaft shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shoot shore short shown sight since sixth sixty skill sleep slice slide slope small smart smile smoke snake solar solid solve sorry sound south space spare speak speed spend spent spice spine split spoke sport spray squad staff stage stain stair stake stall stamp stand stare start state steam steel stick still stock stone stood store storm story stove straw strip stuck study stuff style sugar suite sunny super surge sweet swift swing sword table taken taste teach teeth tempo tenth thank theme there thick thing think third those three threw throw thumb tight timer tired title today token tooth topic total touch tough tower track trade trail train trait trash treat trend trial tribe trick tried tries truck truly trust truth tumor tutor twice twist uncle under union unite unity until upper upset urban usage usual utter valid value valve vapor vault verse video vigor villa vinyl viral virus visit vital vivid vocal voice voter wagon waste watch water weave wedge weigh weird whale wheat wheel where which while white whole whose widow width witch woman women world worry worse worst worth would wound wrist write wrong wrote yield young youth
+action active advice afford agency almost amount animal answer anyone appear around artist aspect attack author autumn banana battle beauty become before behind belief belong better beyond bitter bottle bottom branch breath bridge bright broken budget butter button camera campus cancel carbon career castle casual cattle center chance change charge choice choose church circle client coffee colour column combat comedy coming common cotton county couple course cousin create credit crisis critic custom damage danger dealer debate decade decide defend define degree demand depend desert design desire detail detect device differ dinner direct doctor dollar domain double dragon drawer driver easily editor effect effort eleven emerge empire enable ending energy engine enough ensure entire equity escape estate ethnic evolve exceed except excess expand expect expert export extend extent fabric factor family famous farmer father fellow female figure filter finger finish flight flower follow forest forget formal format former fossil foster friend frozen future galaxy garden gather gender gentle gifted global golden ground growth guilty happen harbor hardly health height hidden honest hunger hunter impact import income indeed infant inform injury insect inside intend invest island itself jacket junior ladder launch lawyer leader league legacy length lesson letter likely liquid listen little lively living locate lovely luxury mainly manage manner margin marine market master matter mature medium member memory mental merger method middle minute mirror mobile modern modest moment monkey mostly mother motion murder museum mutual myself narrow nation native nature nearby nearly needle nephew ninety nobody normal notice notion number object obtain office offset online option orange origin others outlet output oxygen packet parent partly patrol people pepper period permit person planet player please plenty pocket police policy poster powder prefer pretty prince prison profit prompt proper pursue puzzle rabbit random rather rating reader really reason recall recent record reduce reform region regret reject relate relief remain remote remove repair repeat report rescue resist resort result retire return reveal review reward ribbon rocket rubber ruling runner sacred safety salary sample saving scared scheme school screen script season second secret sector secure select senior series server session settle severe shadow should signal silent silver simple simply singer sister slight smooth soccer social softly source spirit spoken spread spring square stable stairs status steady stolen strain stream street stress strict strike string strong struck studio stupid submit sudden suffer summer summit supply surely survey switch symbol system tackle talent target taught temple tender tennis thanks theory thirty though thread threat throat thrown ticket timely tissue tongue toward travel treaty tribal trying tunnel twelve twenty unless unlike update urgent useful valley versus vessel victim viewer virtue vision volume walker wander wealth weapon weekly weight window winner winter wisdom wonder wooden worker writer yellow
+ability absence absolute academic accepted accident accurate achieve acquire address advance airline already ancient another anxious applied arrange article attempt attract average balance barrier battery because believe beneath benefit between billion brother cabinet capital captain careful central century certain chamber channel chapter charity charter closely collect combine command comment company compare compete complex concept concern conduct confirm connect consist contact contain content context control convert correct council counter country courage created culture current customer declare decline default defense deliver density deposit derived despite digital display dispute distant diverse divided drawing eastern economy edition educate element embrace emotion enhance equally essence evening exactly examine example excited exhibit expense explain explore express extreme factory failure fashion feature federal finance finding foreign forever formula fortune forward freedom further gallery general generic genetic genuine grammar granted growing habitat handful heading healthy hearing heavily helpful herself history holiday hostile housing hundred husband imagine improve include initial inquiry insight install instant instead journey justice justify largely leading liberal license limited machine manager massive maximum meaning measure medical meeting mention message million mineral minimum mission mistake mixture monitor morning musical mystery natural neither network neutral nowhere nuclear obvious offense operate opinion organic outline outside overall package painful partial partner passage patient pattern penalty percent perfect perform perhaps pioneer plastic pointed popular portion poverty precise predict premium prepare present prevent primary printer private problem process produce product profile program project promise promote protect provide publish purpose qualify quality quarter radical rapidly reality realize receive recover reflect regular related release replace require resolve respect respond restore revenue reverse routine royalty satisfy science section segment serious service several shorter silence similar sincere society soldier someone speaker special species sponsor station storage strange stretch student subject success suggest summary support suppose surface surgery survive suspect sustain teacher tension therapy thought through tonight totally tourism traffic trailer trainer transit trouble typical uniform unknown unusual upgrade varying vehicle venture version veteran village violent virtual visible visitor warning weather welcome welfare western whereas whether willing without working writing written younger
+`;
+
+const DICT = new Set(WORDS.trim().split(/\s+/));
+const ALL_WORDS = [...DICT];
+
+/* 词义表：单词<TAB>中文释义 */
+const GLOSS_RAW = `
+ability	n. 能力；才干
+able	a. 能干的；能够的
+about	prep. 在...周围；大约
+above	prep. 在上方；超出
+absence	n. 缺席；缺乏
+absolute	a. 绝对的；专制的
+academic	a. 学院的；学术的
+accepted	a. 公认的；一般承认的
+accident	n. 意外事件；机遇
+accurate	a. 正确的；精确的
+achieve	vt. 完成；达到
+acid	n. 酸；酸类物质
+acquire	vt. 获得；学到
+act	n. 行动；行为
+action	n. 行动；活动
+active	a. 活跃的；起作用的
+actor	n. 男演员；行动者
+add	vt. 增加；添加
+address	n. 住址；演说
+admit	vt. 承认；接受
+adult	n. 成人；成虫
+advance	n. 前进；进展
+advice	n. 忠告；劝告
+afford	vt. 买得起；足以
+after	prep. 在...之后；由于
+again	adv. 再一次；又
+age	n. 年龄；老年
+agency	n. 代理机构；经销商
+agent	n. 代理商；政府代表
+agree	vi. 同意；赞成
+ahead	a. 领先的；预先的
+air	n. 空气；旋律
+airline	n. 航线；航线的设备
+alarm	n. 惊恐；警报
+album	n. 粘贴簿；唱片套
+alive	a. 活着的；活泼的
+all	a. 所有的；全部的
+allow	vt. 允许；同意给予
+almost	adv. 几乎；差不多
+alone	a. 孤独的；单独的
+along	adv. 平行地；向前
+already	adv. 已经；早已
+alter	v. 改变
+among	prep. 在...之中
+amount	n. 总数；总额
+ancient	a. 古代的；古老的
+and	conj. 和；与
+anger	n. 忿怒
+angle	n. 角；角度
+angry	a. 生气的；愤怒的
+animal	n. 动物
+another	a. 另外的；再一的
+answer	n. 答案；回答
+ant	n. 蚂蚁
+anxious	a. 忧虑的；发愁的
+any	a. 任何的
+anyone	pron. 任何人
+apart	adv. 成零碎；成距离
+appear	vi. 出现；显得
+apple	n. 苹果；家伙
+applied	a. 应用的
+apply	vt. 涂；应用
+argue	vi. 提出理由；争论
+arise	vi. 站立；出现
+arm	n. 手臂；袖子
+army	n. 军队；陆军
+around	prep. 包围；在...周围
+arrange	v. 安排；排列
+array	n. 排列；衣服
+art	n. 艺术；人文科学
+article	n. 文章；冠词
+artist	n. 艺术家；画家
+aside	n. 小声说的话；旁白
+ask	vi. 问；要求
+aspect	n. 外观；方面
+asset	n. 资产；有益的东西
+attack	n. 攻击；抨击
+attempt	n. 尝试；企图
+attract	vt. 吸引；诱惑
+audio	a. 音频的；声音的
+audit	n. 审计；查帐
+aunt	n. 阿姨；姨妈
+author	n. 作家；作家的著作
+autumn	n. 秋天；成熟期
+average	n. 平均；平均数
+avoid	vt. 避免；防止
+awake	a. 醒着的
+award	n. 奖品；裁定
+aware	a. 知道的；有觉悟的
+away	adv. 离去
+baby	n. 婴孩
+back	a. 后面的
+bad	a. 坏的
+badly	adv. 严重地；恶劣地
+bag	n. 袋子；袋状物
+baker	n. 面包师
+balance	n. 平衡；差额
+ball	n. 球；舞会
+ban	n. 禁令
+banana	n. 香蕉
+band	n. 带子；队
+bank	n. 银行；堤
+bar	n. 条；棒
+barrier	n. 障碍；栅栏
+base	n. 底部；垒
+bat	n. 蝙蝠；球棒
+bath	n. 沐浴；浴室
+battery	n. 电池；殴打
+battle	n. 战役
+beach	n. 海滩
+bear	n. 熊
+beat	n. 心跳(声)；打
+beauty	n. 美；美人
+because	conj. 因为
+become	vi. 变成；变得
+bed	n. 床；睡眠处
+bee	n. 蜜蜂；聚会
+been	be的过去分词
+before	prep. 在...之前
+beg	v. 乞求；乞讨
+began	begin的过去式
+begin	v. 开始
+begun	begin的过去分词
+behind	adv. 在后地
+being	n. 存在；性质
+belief	n. 信念；相信
+believe	v. 相信
+bell	n. 铃；钟
+belong	vi. 属于；合适
+below	prep. 在下面
+belt	n. 带子；地带
+bench	n. 长椅子
+beneath	prep. 在...下方
+benefit	n. 利益
+best	a. 最好的
+bet	n. 打赌；赌注
+better	a. 较好的
+between	prep. 在...之间
+beyond	prep. 超过；在那一边
+bid	n. 出价
+big	a. 大的；重要的
+billion	num. 十亿；十亿个
+bird	n. 鸟；羽毛球
+birth	n. 出生；起源
+bit	n. 少量；马嚼子
+bitter	a. 苦的；痛苦的
+black	n. 黑色；黑颜料
+blank	n. 空格；空白
+blast	n. 一阵风；爆炸
+blind	n. 蒙蔽物；窗帘
+block	n. 街区；木块
+blood	n. 血；血统
+blue	n. 蓝色
+board	n. 木板；甲板
+boat	n. 船
+body	n. 身体；人
+bone	n. 骨头；骨
+book	n. 书；书籍
+boost	n. 推进；吹捧
+boot	n. 长靴；踢
+born	a. 天生的
+boss	n. 老板；上司
+both	a. 两者的
+bottle	n. 瓶子；酒瓶
+bottom	n. 底部
+bowl	n. 碗；木球
+box	n. 盒子；箱
+boy	n. 男孩
+brain	n. 脑
+branch	n. 树枝；支店
+brand	n. 商标；牌子
+brave	a. 勇敢的；美好的
+bread	n. 面包；生计
+break	n. 休息；中断
+breath	n. 呼吸；气息
+breed	n. 种类；品种
+brick	n. 砖块；积木
+bride	n. 新娘
+bridge	n. 桥；舰桥
+brief	n. 摘要；简报
+bright	a. 明亮的；聪明的
+bring	vt. 带来；产生
+broad	a. 宽广的；辽阔的
+broke	a. 一文不名的
+broken	a. 坏掉的；打破的
+brother	n. 兄弟
+brown	n. 褐色
+brush	n. 刷子；毛笔
+budget	n. 预算
+build	v. 建立；建筑
+built	build的过去式和过去分词
+bus	n. 公共汽车
+busy	a. 忙碌的；热闹的
+but	prep. 除了
+butter	n. 奶油；黄油
+button	n. 钮扣；按钮
+buy	vt. 买；获得
+buyer	n. 买主；买方
+cabin	n. 小屋；客舱
+cabinet	n. 橱柜；内阁
+cable	n. 电缆；海底电报
+cake	n. 蛋糕；块
+call	n. 呼叫；访问
+calm	n. 平稳；风平浪静
+came	come的过去式
+camel	n. 骆驼；打捞浮筒
+camera	n. 照相机；摄影机
+camp	n. 露营；帐篷
+campus	n. 校园；大学生活
+can	vt. 装罐
+cancel	n. 取消；撤消
+candy	n. 糖果；冰糖
+cap	n. 盖子；帽子
+capital	n. 首都；大写字母
+captain	n. 船长；指挥官
+car	n. 汽车；客车
+carbon	n. 碳；副本
+card	n. 卡片；纸牌
+care	n. 小心；照料
+career	n. 事业；生涯
+careful	a. 小心的；谨慎的
+carry	n. 进位；射程
+case	n. 情形；情况
+cash	n. 现金
+cast	n. 演员阵容；投掷
+castle	n. 城堡；象棋中的车
+casual	a. 偶然的；不经意的
+cat	n. 猫；恶妇
+catch	n. 捕捉；陷阱
+cattle	n. 牛；家畜
+cause	n. 原因；目标
+cave	n. 洞；穴
+cell	n. 单元；细胞
+center	n. 中心；中心点
+central	a. 中央的；重要的
+century	n. 世纪；百年
+certain	a. 确定的；某一个的
+chain	n. 链；枷锁
+chair	n. 椅子；显要的席位
+chamber	n. 室；房间
+chance	n. 机会；意外
+change	n. 变化；找回的零钱
+channel	n. 海峡；航道
+chaos	n. 大混乱；混沌
+chapter	n. 章；篇
+charge	n. 指控；费用
+charity	n. 慈悲；博爱
+charm	n. 吸引力；魔力
+chart	n. 图表；海图
+charter	n. 特许状；执照
+chase	n. 追求；狩猎
+chat	n. 闲谈
+cheap	a. 便宜的；不值钱的
+check	n. 检查；支票
+chef	n. 厨师
+chess	n. 国际象棋
+chest	n. 胸；胸部
+chief	n. 领袖；酋长
+child	n. 孩子；产物
+china	n. 中国；瓷器
+choice	n. 选择；精选品
+choose	vt. 选择；宁愿
+chose	n. 动产
+church	n. 教堂；礼拜
+circle	n. 圆周；社交圈
+city	n. 城市；市
+civil	a. 市民的；公民的
+claim	n. 要求；要求权
+class	n. 班级；阶级
+claw	n. 爪；螯
+clay	n. 泥土；肉体
+clean	a. 干净的；清白的
+clear	a. 清楚的；明确的
+click	n. 咔哒声；啪嗒声
+client	n. 客户；顾客
+climb	v. 攀登；上升
+clip	n. 修剪；夹子
+clock	n. 时钟；计时器
+close	n. 结束；完结
+closely	adv. 接近地
+cloud	n. 云；阴暗
+club	n. 俱乐部；木棍
+coach	n. 四轮大马车；教练
+coast	n. 海岸；滑坡
+coat	n. 外套
+code	n. 代码；密码
+coffee	n. 咖啡；咖啡色
+coin	n. 硬币；金钱
+cold	n. 感冒；寒冷
+collect	v. 收集；聚集
+colour	n. 颜色；面色
+column	n. 专栏；圆柱
+combat	n. 争斗；战斗
+combine	v. (使)联合；(使)结合
+come	vi. 过来；来
+comedy	n. 喜剧；有趣的事情
+coming	n. 来临
+command	n. 命令；指挥
+comment	n. 注解；批评
+common	a. 通常的；共同的
+company	n. 公司；友伴
+compare	vt. 比较；比喻
+compete	vi. 竞争；对抗
+complex	n. 综合体；情结
+concept	n. 观念；概念
+concern	n. 关心；忧虑
+conduct	n. 行为；举动
+confirm	vt. 证实；确定
+connect	v. 连接；联合
+consist	vi. 组成；存在于
+contact	n. 联系；交际
+contain	vt. 包含；容纳
+content	n. 内容；满足
+context	n. 上下文；背景
+control	n. 控制；管理
+convert	n. 皈依者；改变宗教信仰者
+cook	n. 厨子；厨师
+cool	n. 凉爽；凉爽的空气
+cop	n. 警官
+copy	n. 副本；摹仿
+corn	n. 玉蜀黍；谷类
+correct	a. 正确的；合适的
+cost	n. 代价；价值
+cotton	n. 棉花
+could	aux. 可以；能
+council	n. 会议；委员会
+count	vt. 计算；视为
+counter	n. 计算器；计算者
+country	n. 国家；乡村
+county	n. 县；郡
+couple	n. 对；夫妇
+courage	n. 勇气；胆量
+course	n. 课程；路线
+court	n. 法院；庭院
+cousin	n. 堂兄弟姊妹；表兄弟姊妹
+cover	n. 盖子；封面
+cow	n. 母牛；母兽
+crab	n. 螃蟹；偏航
+craft	n. 技艺；手艺
+crash	n. 哗啦声；猛撞
+cream	n. 乳酪；奶油
+create	vt. 创造；建造
+created	a. 创造的
+credit	n. 信用；信任
+crime	n. 犯罪；罪行
+crisis	n. 危机；危险期
+critic	n. 批评家；鉴定家
+crop	n. 农作物；产量
+cross	n. 十字架；十字架形物件
+crowd	n. 群众；一伙人
+crown	n. 王冠；王权
+cry	n. 叫声；哭声
+culture	n. 文化；修养
+cup	n. 杯子；茶杯
+current	n. 涌流；趋势
+curve	n. 曲线；弯曲
+custom	n. 习惯；风俗
+customer	n. 消费者
+cut	n. 切口；割伤
+cycle	n. 周期；循环
+dad	n. 爸爸；爹爹
+daily	a. 每日的；日常的
+damage	n. 损害；伤害
+dance	n. 跳舞；舞蹈
+danger	n. 危险；威胁
+dark	n. 黑暗；夜
+data	pl. 资料；数据
+date	n. 日期；约会
+dated	a. 有日期的；陈旧的
+dawn	n. 破晓；黎明
+day	n. 天；日子
+days	n. 一生；时期
+dead	a. 死的；不活泼的
+deal	n. 交易；协定
+dealer	n. 经销商；商人
+dealt	deal的过去式和过去分词
+death	n. 死亡
+debate	n. 辩论；讨论
+debut	n. 初次登台；开张
+decade	n. 十年；十
+decide	v. 决定；判决
+declare	v. 宣布；声明
+decline	n. 衰退；跌落
+deer	n. 鹿
+default	n. 违约；不履行责任
+defend	vt. 防护；辩护
+defense	n. 防卫；防卫物
+define	vt. 定义；规定
+degree	n. 程度；度数
+delay	n. 耽搁；迟滞
+deliver	vt. 递送；陈述
+delta	n. 三角洲；希腊字母的第四个字
+demand	n. 要求；需求
+dense	a. 密集的；浓厚的
+density	n. 密度
+depend	vi. 靠；视...而定
+deposit	n. 存款；定金
+depth	n. 深度；深处
+derived	a. 导出的；衍生的, 派生的
+desert	n. 沙漠；应得的赏罚
+design	n. 设计；图样
+desire	n. 欲望；要求
+desk	n. 书桌；办公桌
+despite	n. 轻视；憎恨
+detail	n. 细节；详情
+detect	vt. 发现；察觉
+device	n. 装置；设计
+did	do的过去式
+die	vi. 死亡；消逝
+differ	vi. 不一致；不同
+dig	vt. 挖；翻土
+digital	a. 数字显示的；数字的
+dinner	n. 晚餐；正餐
+direct	a. 直接的；坦白的
+dirt	n. 污垢；泥土
+dirty	a. 肮脏的；卑鄙的
+dish	n. 盘子；碟
+display	n. 显示；陈列
+dispute	n. 争论
+distant	a. 远的；疏远的
+diverse	a. 不同的；变化多的
+divided	a. 分开的
+doctor	n. 医生；博士
+dog	n. 狗；坏蛋
+dollar	n. 美元；元(加、澳等国货币单位)
+domain	n. 领域；领土
+door	n. 门
+double	n. 两倍
+doubt	n. 怀疑；疑惑
+down	a. 向下的
+dozen	n. 打；十二个
+draft	n. 气流；草稿
+dragon	n. 龙；凶暴的人
+drama	n. 戏剧；戏剧艺术
+draw	vi. 拉；拖
+drawer	n. 抽屉；开票人
+drawing	n. 图画；制图
+drawn	a. 拔出的
+dress	n. 服装；覆盖物
+drink	n. 饮料；酒
+drive	n. 驾车；快车道
+driver	n. 驾驶员；驱动器
+drop	n. 滴；微量
+drove	n. 畜群
+drown	vi. 淹死
+drum	n. 鼓；鼓声
+dry	a. 干的；无酒的
+duck	n. 鸭子
+dust	n. 灰尘；尘埃
+duty	n. 责任；关税
+dying	a. 垂死的
+each	a. 每个；每一
+eager	a. 热心的；渴望的
+ear	n. 耳朵；倾听
+early	a. 早的；早熟的
+earn	vt. 赚得；获得
+earth	n. 地球；泥土
+ease	n. 安乐；安逸
+easily	adv. 容易地；轻易地
+east	n. 东方；东
+eastern	n. 东方人；东正教徒
+easy	a. 容易的；缓缓的
+eat	v. 吃；腐蚀
+echo	n. 回声；回音
+economy	n. 经济；理财
+edge	n. 边缘；尖锐
+edition	n. 版本；版
+editor	n. 编者；编辑
+educate	vt. 教育；培养
+effect	n. 结果；影响
+effort	n. 努力；成就
+egg	n. 蛋；卵
+eight	num. 八；八个
+element	n. 元件；元素
+eleven	num. 十一；十一个
+elite	n. 精华；精锐
+else	a. 别的；其他的
+embrace	n. 拥抱
+emerge	vi. 浮现；形成
+emotion	n. 情绪；激动
+empire	n. 帝国；帝权
+empty	a. 空的；空虚的
+enable	vt. 使能够
+end	n. 结束；终点
+ending	n. 终止；终了
+enemy	n. 敌人；仇敌
+energy	n. 精力；精神
+engine	n. 引擎；发动机
+enhance	vt. 提高；加强
+enjoy	vt. 享受；喜欢
+enough	n. 充足；够
+ensure	vt. 确定；保证
+enter	vt. 进入；参加
+entire	n. 整个；全部
+entry	n. 登录；条目
+equal	n. 对手；匹敌
+equally	adv. 相等地；同样地
+equity	n. 公平；公正
+error	n. 错误；过失
+escape	n. 逃亡；避难设备
+essay	n. 随笔；短文
+essence	n. 实质；本质
+estate	n. 不动产；(人生的)阶段
+ethnic	a. 人种的；种族的
+even	a. 平坦的；相等的
+evening	n. 傍晚；晚间
+event	n. 事件；结果
+ever	adv. 曾经；究竟
+every	a. 每一；所有的
+evolve	vi. 进展；进化
+exact	a. 精确的；准确的
+exactly	adv. 确切地；精确地
+exam	n. 考试；测验
+examine	v. 检查；调查
+example	n. 例子；样本
+exceed	vt. 超过；超越
+except	vt. 除；除外
+excess	n. 过度；剩于
+excited	a. 兴奋的；已励磁的
+exhibit	n. 显示；显现
+exist	vi. 存在；生存
+exit	n. 出口；退场
+expand	vt. 使膨胀；详述
+expect	vt. 预期；盼望
+expense	n. 费用；代价
+expert	n. 专家；行家
+explain	v. 解释；说明
+explore	v. 探险；探测
+export	n. 输出品；输出
+express	n. 快车；快递
+extend	v. 扩充；延伸
+extent	n. 范围；程度
+extra	n. 额外的事物；另外的收费
+extreme	n. 极端；末端
+eye	n. 眼睛；视力
+fabric	n. 织物；布
+face	n. 脸；面容
+fact	n. 事实；真实性
+factor	n. 因素；因数
+factory	n. 工厂；产生地
+fail	vi. 失败；缺乏
+failure	n. 失败；失败者
+fair	n. 展览会；市集
+faith	n. 信心；信任
+fall	n. 落下；瀑布
+false	a. 错误的；虚伪的
+family	n. 家庭；家人
+famous	a. 出名的；极好的
+fan	n. 风扇；迷
+far	a. 远的；久远的
+farm	n. 农场；农田
+farmer	n. 农夫；农场主
+fashion	n. 流行；风尚
+fast	a. 快速的；紧的
+fat	n. 脂肪；脂油
+father	n. 父亲；祖先
+fault	n. 过错；故障
+favor	n. 好意；喜爱
+fear	n. 恐怖；害怕
+feast	n. 宴会；酒席
+feature	n. 面孔的一部分(如眼、口等)；特征
+federal	a. 联邦的；联合的
+feed	n. 饲料；一餐
+feel	vt. 感觉；觉得
+feet	pl. 脚
+fell	vt. 击倒
+fellow	n. 男人；朋友
+felt	n. 毛毯；毡
+female	n. 女性；女人
+few	a. 很少的；不多的
+fiber	n. 纤维；构造
+field	n. 领域；田地
+fifth	num. 第五；五分之一
+fifty	num. 五十；五十个
+fig	n. 无花果；无价值的东西
+fight	n. 打架；争吵
+figure	n. 数字；价格
+file	n. 档案；公文箱
+fill	vt. 装满；填充
+film	n. 软片；薄膜
+filter	n. 滤波器；过滤器
+final	n. 期末考试；结局
+finance	n. 财政；财务
+find	vt. 发现；感到
+finding	n. 发现；发现物
+fine	n. 罚款；罚金
+finger	n. 手指；指状物
+finish	n. 完成；结束
+fire	n. 火；炉火
+firm	n. 公司；商号
+first	adv. 首先；第一
+fish	n. 鱼；鱼肉
+fit	n. 适宜；合身
+five	num. 五；五个
+fix	vt. 使固定；修理
+fixed	a. 固定的；不变的
+flag	n. 标志；旗标
+flame	n. 火焰；火舌
+flash	n. 闪光；闪现
+flat	a. 平坦的；单调的
+fleet	n. 舰队；港湾
+flesh	n. 肉；肉体
+flight	n. 飞行；射程
+float	n. 漂流物；浮舟
+flood	n. 洪水；大量之水
+floor	n. 地板；楼层
+flour	n. 面粉；粉沫
+flow	n. 流程；流动
+flower	n. 花；开花植物
+fluid	n. 液体；分泌液
+fly	n. 苍蝇；两翼昆虫
+focus	n. 焦点；焦距
+fog	n. 雾；迷惑
+follow	vt. 跟随；沿行
+food	n. 食物；养料
+foot	n. 脚；步调
+force	n. 力量；武力
+foreign	a. 外国的；外交的
+forest	n. 森林；林区
+forever	adv. 永远
+forge	n. 熔炉；铁工厂
+forget	vt. 忘记；忽略
+fork	n. 叉子；叉状物
+form	n. 形状；形体
+formal	a. 正式的；形式的
+format	n. 开本；版式
+former	a. 从前的；前者的
+formula	n. 客套语；公式
+fort	n. 堡垒；要塞
+forth	adv. 往前；以后
+fortune	n. 财富；运气
+forty	num. 四十；四十个
+forum	n. 论坛；公开讨论的广场
+forward	a. 向前的；早的
+fossil	n. 化石；古物
+foster	a. 收养的；养育的
+found	vt. 建立；创立
+four	num. 四；四个
+fox	n. 狐狸；狡猾的人
+frame	n. 框；结构
+fraud	n. 欺骗；欺诈
+free	a. 自由的；享受政治权力的
+freedom	n. 自由；坦率
+fresh	a. 新鲜的；新奇的
+friend	n. 朋友；支持者
+frog	n. 青蛙
+from	prep. 从；来自
+front	n. 前面；开头
+frost	n. 霜；冰冻
+frozen	a. 冻结的；冰冷的
+fruit	n. 水果；果类
+fuel	n. 燃料；木炭
+full	n. 全部；完整
+fully	adv. 十分地；完全地
+fun	n. 乐趣；玩笑
+fund	n. 基金；资金
+funny	a. 好笑的；有趣的
+further	a. 更远的；此外的
+future	n. 未来；将来
+galaxy	n. 银河；星系
+gallery	n. 走廊；最高楼座
+game	n. 比赛；玩耍
+garden	n. 花园；果园
+gas	n. 气体；汽油
+gate	n. 门；牌楼
+gather	n. 集合；聚集
+gender	n. 性
+general	n. 一般；将军
+generic	a. 属类的；一般的
+genetic	a. 创始的；遗传的
+gentle	a. 温和的；文雅的
+genuine	a. 真正的；真实的
+get	vt. 得到；获得
+giant	n. 巨人；大力士
+gift	n. 礼物；赠予
+gifted	a. 有天才的
+girl	n. 女孩；少女
+give	n. 弹性；适应性
+given	a. 赠予的；沉溺的
+glad	a. 高兴的；喜欢的
+glass	n. 玻璃；玻璃杯
+global	a. 通用的；全球的
+globe	n. 球；球状物
+glory	n. 光荣；荣耀
+goal	n. 目标；终点
+goat	n. 山羊；替罪羊
+god	n. 神；上帝
+goes	v. 前进；行走（go的第三人称单数形式）
+gold	n. 黄金；钱财
+golden	a. 金的；含金的
+golf	n. 高尔夫球
+gone	a. 离去的；死去的
+good	n. 善行；好处
+got	get的过去式和过去分词
+grace	n. 优雅；风度
+grade	n. 等级；年级
+grain	n. 谷粒；颗粒
+grammar	n. 语法学；入门书
+grand	a. 庄重的；壮观的
+grant	n. 授予；授予物
+granted	adv. 算是如此；但是
+grape	n. 葡萄；葡萄树
+graph	n. 曲线图；图表
+grasp	n. 把握；抓紧
+grass	n. 草；草原
+grave	n. 墓穴；坟墓
+gray	n. 灰色；暗淡
+great	a. 大的；非常的
+green	n. 绿色；绿色颜料
+greet	vt. 问候；致敬
+grew	grow的过去式
+grief	n. 伤心；忧愁
+gross	n. 总数；总量
+ground	n. 土地；战场
+group	n. 团体；组
+grow	vt. 种植；使长满
+growing	a. 成长的
+grown	a. 长大的；成年的
+growth	n. 生长；栽培
+guard	n. 守卫者；警戒
+guess	n. 猜测；臆测
+guest	n. 客人；来宾
+guide	n. 引导者；导游
+guilty	a. 犯罪的；有过失的
+gun	n. 枪
+guy	n. 家伙；支索
+habitat	n. 栖息地；居留地
+hair	n. 头发；毛发
+half	n. 一半；半场
+hall	n. 门厅；走廊
+hand	n. 手；爪
+handful	n. 少数；一把
+happen	vi. 发生；发生
+happy	a. 快乐的；幸福的
+harbor	n. 港；避难所
+hard	a. 坚硬的；硬的
+hardly	adv. 刚刚；几乎不
+harm	n. 伤害；害处
+harsh	a. 粗糙的；刺耳的
+haste	n. 匆忙；急忙
+hat	n. 帽子
+hatch	n. 孵化；舱口
+hate	n. 憎恨；恨
+have	vt. 有；怀有
+head	n. 头；头脑
+heading	n. 标题；起始字
+heal	vi. 痊愈
+health	n. 健康；卫生
+healthy	a. 健康的；有益健康的
+hear	vt. 听到；倾听
+hearing	n. 听；听觉
+heart	n. 心；心脏
+heat	n. 热；热度
+heavily	adv. 很重地；严重地
+heavy	a. 重的；巨大的
+hedge	n. 树篱；障碍
+height	n. 高度；海拔
+held	hold的过去式和过去分词
+hell	n. 地狱；邪恶势力
+hello	interj. 喂；嘿
+help	n. 帮忙；帮助者
+helpful	a. 有帮助的；有益的
+hen	n. 母鸡；雌禽
+hence	adv. 因此；从此
+her	pron. 她的；她
+here	adv. 在这里；此时
+hero	n. 英雄；超越常人者
+herself	pron. 她自己；她亲自
+hid	hide的过去式和过去分词
+hidden	a. 隐藏的
+hide	n. 兽皮；迹象
+high	n. 高度；高处
+hill	n. 小山；丘陵
+him	pron. 他
+hire	n. 租金；租用
+his	pron. 他的
+history	n. 历史；过去
+hit	n. 打击；打
+hobby	n. 嗜好；癖好
+hold	n. 把握；把持力
+hole	n. 孔；洞
+holiday	n. 假日；假期
+home	n. 家；避难所
+honest	a. 诚实的；坦直的
+honey	n. 蜂蜜；甜蜜
+honor	n. 荣誉；头衔
+hope	n. 希望；信心
+horse	n. 马；骑兵
+host	n. 主人；旅馆老板
+hostile	a. 敌人的；怀敌意的
+hot	a. 热的；热心的
+hotel	n. 旅馆；客栈
+hour	n. 小时；钟头
+house	n. 房子；住宅
+housing	n. 遮盖；住房供给
+how	adv. 如何；怎样
+hug	n. 紧抱；拥抱
+huge	a. 极大的；巨大的
+human	n. 人；人类
+humor	n. 幽默；诙谐
+hundred	n. 百；百个东西
+hunger	n. 饥饿；渴望
+hunt	n. 狩猎；追捕
+hunter	n. 猎人；猎犬
+hurry	n. 匆忙；急忙
+hurt	n. 伤害；创伤
+husband	n. 丈夫；管理人
+hut	n. 小屋；茅舍
+ice	n. 冰；冰淇淋
+idea	n. 主意；办法
+ideal	n. 理想；典范
+ill	n. 疾病；坏事
+image	n. 影像；肖像
+imagine	vt. 想像；设想
+impact	n. 冲击；冲突
+imply	vt. 暗示；意味
+import	n. 进口货；进口
+improve	vt. 改良；提高...的价值
+inch	n. 英寸；身高
+include	vt. 包括；把...算入
+income	n. 收入；收益
+indeed	adv. 的确；实在
+index	n. 索引；指针
+infant	n. 婴儿；儿童
+inform	vt. 通知；使了解
+initial	n. 字首；首字母
+injury	n. 伤害；侮辱
+ink	n. 墨水；墨汁
+inner	a. 内部的；内心的
+input	n. 输入；输入电路
+inquiry	n. 质询；探索
+insect	n. 昆虫；卑鄙的人
+inside	n. 内部；内脏
+insight	n. 察看；洞察力
+install	vt. 安装；安置
+instant	n. 立即；瞬间
+instead	adv. 作为替代；反而
+intend	vt. 计划；打算
+into	prep. 进入...之内；朝...
+invest	vt. 投资；花费
+iron	n. 铁；熨斗
+irony	n. 反语；讽刺
+island	n. 岛；岛屿
+issue	n. 发行；问题
+item	n. 项目；条款
+its	pron. 它的
+itself	pron. 它本身；它自己
+ivory	n. 象牙；乳白色
+jack	n. 插座；千斤顶
+jacket	n. 夹克；外套
+jam	n. 果酱；拥塞之物
+jelly	n. 果冻；果冻甜食
+job	n. 工作；零活
+join	vi. 参加；结合
+joint	n. 连接处；接合
+journey	n. 旅程；旅行
+joy	n. 欢喜；乐事
+judge	n. 法官；裁判员
+juice	n. 汁；活力
+jump	n. 跳跃；跳动
+junior	n. 年少者；地位较低者
+just	a. 正直的；合理的
+justice	n. 正义；公平
+justify	vt. 替...辩护；证明
+keep	n. 生计；维持
+kept	keep的过去式和过去分词
+key	n. 钥匙；键
+kick	n. 踢；反冲
+kid	n. 小山羊；小山羊肉
+kind	n. 种类；性质
+king	n. 国王；君主
+kiss	n. 吻
+kit	n. 装备；工具箱
+knee	n. 膝；膝盖
+knew	know的过去式
+knife	n. 小刀；匕首
+knock	n. 敲；敲打
+know	v. 知道；了解
+lab	n. 实验室；研究室
+label	n. 标签；称号
+labor	n. 劳动；努力
+lack	n. 缺乏；无
+ladder	n. 梯；梯状物
+lady	n. 淑女；夫人
+lag	n. 落后；囚犯
+lake	n. 湖；池
+lamp	n. 灯
+land	n. 陆地；地面
+lane	n. 小路；巷
+lap	n. 膝盖；舔
+large	a. 大的；大量的
+largely	adv. 大量地；很多地
+laser	n. 激光
+last	a. 最后的；末尾的
+late	a. 迟的；晚的
+later	adv. 以后；随后
+laugh	n. 笑；笑声
+launch	n. 下水；汽艇
+law	n. 法律；法则
+lawn	n. 草地；草坪
+lawyer	n. 律师
+lay	vt. 放置；产
+layer	n. 层；产卵鸡
+lead	n. 铅；铅条
+leader	n. 领导者；社论
+leading	n. 领导；指挥
+leaf	n. 叶；树叶
+league	n. 同盟；联盟
+lean	n. 瘦肉；倾斜
+learn	vt. 学习；认识到
+lease	n. 租约；租期
+least	n. 最少；最小
+leave	n. 许可；告别
+left	a. 左边的；左倾的
+leg	n. 腿；假腿
+legacy	n. 祖先传下来之物；遗赠物
+legal	a. 法律的；法定的
+lemon	n. 柠檬；柠檬树
+lend	vt. 借；贷款给
+length	n. 长度；长
+less	n. 较少；较小
+lesson	n. 课；课业
+letter	n. 信；字母
+level	n. 水平；水准
+lever	n. 杠杆；似杠杆之工具
+liberal	n. 自由主义者
+license	n. 执照；许可证
+lie	n. 谎言；假象
+life	n. 生活；生命
+lift	n. 举起；帮助
+light	n. 光；光亮
+like	a. 相似的；同样的
+likely	a. 有可能的；合适的
+limit	n. 界限；边界
+limited	a. 有限制的；有限的
+line	n. 列；线
+linen	n. 亚麻布；亚麻线
+link	n. 环；连结物
+lion	n. 狮子；狮子(星)座
+lip	n. 唇；口缘
+liquid	n. 液体；流体
+list	n. 目录；名单
+listen	vi. 听；倾听
+little	n. 一点点；少许
+live	a. 活的；生动的
+lively	a. 活泼的；鲜明的
+liver	n. 肝脏；生活者
+living	n. 生活；生计
+load	n. 负荷；担子
+lobby	n. 大厅；休息室
+local	a. 地方性的；当地的
+locate	vt. 找出；设于
+lock	n. 锁；刹车
+log	n. 记录；圆木
+logic	n. 逻辑；逻辑学
+long	a. 长的；长久的
+look	n. 一看；神色
+loose	n. 发射；放任
+lorry	n. 卡车；货车
+lose	vt. 遗失；损失
+loss	n. 损失；遗失
+lot	n. 运气；签
+loud	a. 大声的；不断的
+love	n. 爱；恋爱
+lovely	a. 可爱的；有趣的
+lover	n. 爱人；爱好者
+low	n. 低点；低价
+lower	a. 低的；下级的
+loyal	a. 忠诚的；忠实的
+luck	n. 运气；幸运
+lucky	a. 幸运的；吉祥的
+lunch	n. 午餐
+luxury	n. 奢侈；豪华
+machine	n. 机器；机械装置
+mad	a. 疯狂的；发疯的
+magic	n. 魔术；魔法
+mail	n. 邮件；邮政
+main	n. 主要部分；干线
+mainly	adv. 主要地；大抵
+major	n. 主修课；成年人
+make	vt. 制造；安排
+maker	n. 制造者；上帝
+mall	n. 林荫路
+man	n. 男人；人类
+manage	vi. 处理
+manager	n. 经理；管理员
+manner	n. 样子；礼貌
+many	n. 多数；多数人
+map	n. 地图；天体图
+maple	n. 枫；枫木
+march	n. 三月；进行
+margin	n. 页边的空白；边缘
+marine	n. 舰队；水兵
+mark	n. 标志；分数
+market	n. 市场；交易
+mask	n. 面具；假面具
+massive	a. 大而重的；宽大的
+master	n. 主人；硕士
+match	n. 比赛；火柴
+matter	n. 事件；物质
+mature	a. 成熟的；到期的
+maximum	n. 极点；最大量
+may	n. 五月
+maybe	adv. 也许；大概
+mayor	n. 市长
+meal	n. 一餐；膳食
+mean	a. 低劣的；卑贱的
+meaning	n. 意义；含义
+measure	n. 尺寸；量度器
+meat	n. 肉；餐
+medal	n. 奖牌；勋章
+media	n. 媒体
+medical	n. 医生；体格检查
+medium	n. 媒体；方法
+meet	n. 会；集会
+meeting	n. 会议；会面
+member	n. 成员；会员
+memory	n. 记忆；记忆力
+men	pl. man的复数
+mental	a. 心智的；精神病的
+mention	n. 提到；言及
+menu	n. 菜单；(功能)选择单
+mercy	n. 仁慈；宽恕
+merge	vt. 使合并；使消失
+merger	n. 合并；归并
+merit	n. 优点；功绩
+message	n. 消息；通讯
+met	meet的过去式和过去分词
+metal	n. 金属；金属制品
+meter	n. 米；公尺
+method	n. 方法；办法
+middle	n. 中央；中间
+might	n. 力量；权力
+mild	a. 温和的；温柔的
+mile	n. 英里；很大距离
+milk	n. 奶；乳状物
+million	n. 百万；无数
+mind	n. 思想；愿望
+mine	n. 矿；矿藏
+mineral	n. 矿物；无机物
+minimum	a. 最小的；最低的
+minor	n. 未成年人；副修科目
+minus	n. 负号；不足
+minute	n. 分；分钟
+mirror	n. 镜子；写真
+miss	n. 失误；避免
+mission	n. 任务；代表团
+mistake	n. 错误；误会
+mix	n. 混合物；混乱
+mixed	a. 混合的；形形色色的
+mixture	n. 混合；混淆
+mobile	a. 移动的；易变的
+mode	n. 模态；调式
+model	n. 模型；模范
+modern	n. 现代人；有思想的人
+modest	a. 谦逊的；羞怯的
+mom	n. 妈妈
+moment	n. 片刻；瞬间
+money	n. 金钱；一笔款
+monitor	n. 监督器；级长
+monkey	n. 猴子；猿
+month	n. 月
+moon	n. 月亮；月球
+moral	n. 道德；品行
+more	n. 更多
+morning	n. 早晨；早上
+most	n. 最多；最大
+mostly	adv. 大概；大部分
+mother	n. 母亲；修女院长
+motion	n. 移动；手势
+motor	n. 马达；发动机
+mount	n. 乘骑用马；框
+mouse	n. 老鼠；胆小羞怯的人
+mouth	n. 嘴；口
+move	n. 移动；迁居
+movie	n. 电影
+much	n. 大量；许多
+mud	n. 泥；诽谤
+murder	n. 谋杀
+museum	n. 博物馆
+music	n. 音乐；乐曲
+musical	n. 音乐片；音乐舞台剧
+must	n. 必须；未发酵葡萄汁
+mutual	a. 相互的；共有的
+myself	pron. 我自己；我亲自
+mystery	n. 秘密；神秘
+naked	a. 裸体的；无装饰的
+name	n. 名字；名称
+narrow	n. 狭窄部分；隘路
+nasty	a. 污秽的；下流的
+nation	n. 国家；民族
+native	n. 本地人；土产
+natural	n. 白痴
+nature	n. 自然；大自然
+naval	a. 海军的；军舰的
+near	a. 近的；近亲的
+nearby	a. 附近的；近旁的
+nearly	adv. 几乎；密切地
+neck	n. 脖子；衣领
+need	n. 需要；必须
+needle	n. 针；尖
+neither	adv. 皆不；两个都不
+nephew	n. 侄子；外甥
+nerve	n. 精神；勇气
+net	n. 网；网状物
+network	n. 网络；广播网
+neutral	n. 中立者；中立国
+never	adv. 从不；决不
+new	a. 新的；陌生的
+newly	adv. 重新；最近
+news	n. 新闻；消息
+next	n. 下一个
+nice	a. 美好的；和蔼的
+night	n. 夜；夜晚
+nine	num. 九；九个
+ninety	num. 九十；九十个
+noble	n. 贵族
+nobody	n. 小人物；无名小卒
+nod	n. 点头；打盹
+noise	n. 噪音；杂音
+none	adv. 一点也不；毫不
+noon	n. 正午；中午
+nor	conj. 也不；也没有
+normal	n. 常态；标准
+north	n. 北方；北
+nose	n. 鼻子；突出部分
+not	adv. 不；非
+note	n. 笔记；记录
+notice	n. 注意；布告
+notion	n. 概念；观念
+noun	n. 名词
+novel	n. 小说；长篇故事
+now	adv. 现在；刚才
+nowhere	adv. 无处；到处都无
+nuclear	a. 核子的；原子能的
+number	n. 数；数字
+nurse	n. 护士；保姆
+oak	n. 橡树；橡木
+obey	vt. 服从；遵从
+object	n. 物体；目标
+obtain	vt. 获得；达到
+obvious	a. 明显的；明白的
+ocean	n. 海洋；广阔
+odd	a. 奇数的；古怪的
+off	a. 关着的；不再生效的
+offense	n. 犯罪；伤感情
+offer	n. 给予(物)；出价
+office	n. 办公室；部
+offset	n. 抵消；把...并列
+often	adv. 时常；常常
+oil	n. 油；石油
+old	n. 以前；往昔
+older	a. 年长的；较旧的
+olive	n. 橄榄；橄榄树
+once	adv. 一次；曾经
+one	n. 一(个)
+onion	n. 洋葱
+online	[计] 联机
+only	a. 唯一的；仅有的
+open	n. 公开；户外
+opera	n. 歌剧
+operate	v. 操作；运转
+opinion	n. 意见；评价
+option	n. 选择权；挑选
+orange	n. 柑橘；桔子
+orbit	n. 轨道；常轨
+order	n. 次序；规则
+organ	n. 风琴；器官
+organic	a. 器官的；有机的
+origin	n. 起源；起因
+other	a. 其他的；另外的
+others	pron. 其他人
+ought	aux. 应该；大概
+ounce	n. 盎司；少量
+our	pron. 我们的
+out	a. 外面的；熄灭的
+outer	a. 外部的；外面的
+outlet	n. 出口；发泄方法
+outline	n. 大纲；轮廓
+output	n. 输出；产品
+outside	n. 外面；外表
+oven	n. 烤箱；灶
+over	adv. 结束；越过
+overall	a. 全部的；全体的
+owl	n. 猫头鹰
+own	n. 自己的
+owner	n. 拥有者；物主
+oxide	n. 氧化物
+oxygen	n. 氧
+pack	n. 包裹；一伙
+package	n. 包裹；套装软件
+packet	n. 小包；一批信件
+page	n. 页；记录
+paid	a. 受雇的；付清的
+pain	n. 痛苦；疼痛
+painful	a. 痛苦的；困难的
+paint	n. 油漆；颜料
+pair	n. 一双；一对
+palm	n. 手掌；棕榈
+panel	n. 嵌板；仪表板
+paper	n. 纸；文件
+parent	n. 父母；父母亲
+park	n. 公园；停车处
+part	n. 部分；局部
+partial	a. 部分的；偏袒的
+partly	adv. 部分地；在一定程度上
+partner	n. 合伙人；股东
+party	n. 宴会；党
+pass	n. 经过；要隘
+passage	n. 通道；通过
+past	n. 过去；昔时
+pasta	n. 意大利面食
+patch	n. 片；补缀
+path	n. 路径；小路
+patient	n. 病人；承受者
+patrol	n. 巡逻；巡逻员
+pattern	n. 模范；典型
+pause	n. 暂停；中止
+pay	n. 薪资；付款
+peace	n. 和平；和约
+peak	n. 山峰；巅
+pear	n. 梨子；梨树
+pearl	n. 珍珠；珠灰色
+peer	n. 同等的人；匹敌
+pen	n. 钢笔；笔
+penalty	n. 处罚；刑罚
+people	n. 人；人民
+pepper	n. 胡椒粉；胡椒
+percent	n. 百分比；百分数
+perfect	n. 完成时
+perform	vt. 进行；履行
+perhaps	adv. 也许；大概
+period	n. 时期；节段
+permit	n. 许可证；许可
+person	n. 人；人身
+pet	n. 宠物；受宠爱的人
+phase	n. 时期；局面
+phone	n. 电话；受话器
+photo	n. 相片；照片
+piano	n. 钢琴
+pick	n. 精选；选择
+pie	n. 馅饼；财富
+piece	n. 块；片
+pig	n. 猪；猪肉
+pile	n. 堆；大堆
+pilot	n. 飞行员；领航员
+pin	n. 大头针；针
+pine	n. 松树；松木
+pink	n. 粉红色；石竹花
+pioneer	n. 先锋；拓荒者
+pipe	n. 管；导管
+pit	n. 深坑；矿井
+pitch	n. 程度；坡度
+place	n. 地方；地点
+plain	n. 平原；草原
+plan	n. 计划；方案
+plane	n. 平面；扁平物
+planet	n. 行星；命运星辰
+plant	n. 植物；作物
+plastic	n. 塑料；可塑体
+plate	n. 碟；盘子
+play	n. 游戏；游玩
+player	n. 竞赛者；上场队员
+please	adv. 请
+plenty	n. 充分；很多
+plot	n. 小块土地；地区图
+plus	prep. 加上；加
+pocket	n. 口袋；钱袋
+poem	n. 诗；诗般美的事物
+poet	n. 诗人
+point	n. 点；小数点
+pointed	a. 尖的；有尖顶的
+polar	a. 两极的；极地的
+police	n. 警察；警察当局
+policy	n. 政策；方针
+pool	n. 池；水塘
+poor	a. 贫穷的；贫乏的
+popular	a. 通俗的；流行的
+porch	n. 门廊；走廊
+pork	n. 猪肉
+port	n. 港口；埠
+portion	n. 部分；一份
+post	n. 柱；杆
+poster	n. 海报；招贴
+pot	n. 盆；罐
+pound	n. 磅；英镑
+poverty	n. 贫穷；贫困
+powder	n. 粉；粉末
+power	n. 力；体力
+precise	a. 精确的；严谨的
+predict	v. 预知；预言
+prefer	vt. 宁可；较喜欢
+premium	n. 额外补贴；奖金
+prepare	vt. 准备；筹备
+present	n. 现在；礼品
+press	n. 压；揿
+pretty	a. 漂亮的；优美的
+prevent	v. 预防；防止
+price	n. 价格；代价
+pride	n. 骄傲；自尊心
+primary	n. 最主要者；原色
+prime	n. 最佳部分；初期
+prince	n. 王子；亲王
+print	n. 打印；版
+printer	n. 印刷工；打印机
+prior	a. 更重要的；较早的
+prison	n. 监狱；监禁
+private	a. 私人的；秘密的
+prize	n. 奖赏；奖金
+probe	n. 探索；调查
+problem	n. 问题；难题
+process	n. 程序；进行
+produce	n. 生产品；物产
+product	n. 产品；结果
+profile	n. 侧面；轮廓
+profit	n. 利润；赢利
+program	n. 节目；节目单
+project	n. 计划；设计
+promise	n. 诺言；约定的事情
+promote	vt. 促进；晋升
+prompt	n. 激励；提示
+proof	n. 证据；证明
+proper	a. 适当的；固有的
+protect	vt. 防卫；保护
+proud	a. 骄傲的；自大的
+prove	vt. 证明；查验
+provide	vt. 提供；供应
+publish	vt. 出版；发行
+pull	vt. 拉；拖
+pump	n. 抽水机；打气筒
+pure	a. 纯的；纯净的
+purpose	n. 目的；意向
+pursue	vt. 追赶；追踪
+push	n. 推；推动
+put	vt. 放；摆
+puzzle	n. 难题；迷惑
+qualify	vi. 取得资格；有资格
+quality	n. 品质；特性
+quarter	n. 四分之一；一刻钟
+queen	n. 王后；女王
+query	n. 疑问；疑问号
+quest	n. 探索；寻求
+queue	n. 辫子；一队人
+quick	a. 快的；迅速的
+quiet	n. 安静；闲适
+quit	vi. 离开；辞职
+quite	adv. 相当；完全
+quote	n. 引用
+rabbit	n. 兔子
+race	n. 种族；人种
+radar	n. 雷达；无线电探测器
+radical	n. 激进分子；词根
+radio	n. 无线电；收音机
+rag	n. 碎布；抹布
+rain	n. 雨；下雨
+raise	n. 上升；高地
+rally	n. 重振旗鼓；集合
+ran	run的过去式
+ranch	n. 大牧场
+random	n. 随意；随机
+range	n. 排；行
+rank	n. 等级；排
+rapid	a. 迅速的；飞快的
+rapidly	adv. 飞快地；迅速地
+rare	a. 稀罕的；罕有的
+rat	n. 鼠；卑鄙的人
+rate	n. 比率；率
+rather	adv. 宁可；稍微
+rating	n. 等级；额定功率
+ratio	n. 比；比率
+raw	n. 擦伤处；半成品
+reach	n. 伸出；延伸
+react	vi. 起反应；起作用
+read	v. 读；阅读
+reader	n. 读者；读物
+ready	n. 预备好的状态；现款
+real	a. 真的；真实的
+reality	n. 实在；事实
+realize	vt. 了解；实现
+really	adv. 实际上；真实地
+realm	n. 王国；领土
+rear	n. 后面；背后
+reason	n. 理由；原因
+rebel	n. 叛徒；反叛者
+recall	n. 回忆；召回
+receive	vt. 收到；接到
+recent	a. 最近的；近代的
+record	n. 记录；履历
+recover	vt. 重新获得；恢复
+red	a. 红的；红色的
+reduce	vt. 减少；分解
+refer	vt. 提交；归诸于
+reflect	vt. 反射；反映
+reform	n. 改革；改正
+region	n. 区域；地带
+regret	n. 遗憾；后悔
+regular	a. 规则的；常例的
+reign	v. 为王，为君；当政
+reject	n. 被拒之人；被弃之物
+relate	vt. 讲；叙述
+related	a. 讲述的, 叙述的；有关系的, 有关联的
+relax	vi. 放松；松懈
+relay	n. 驿马；替班
+release	n. 释放；发泄
+relief	n. 减轻；解除
+remain	vi. 保持；逗留
+remote	a. 遥远的；偏僻的
+remove	vt. 移动；调动
+renew	vt. 使更新；使恢复
+rent	n. 租金；房租
+repair	n. 修理；补救
+repeat	n. 重复；反复
+replace	vt. 代替；替换
+reply	n. 答复；回答
+report	n. 报告；报道
+require	vt. 需要；命令
+rescue	n. 援救；解救
+resist	v. 抵抗；耐得住
+resolve	vi. 决定；分解
+resort	n. 度假胜地；手段
+respect	n. 尊敬；尊重
+respond	vt. 以...回答
+rest	n. 休息；睡眠
+restore	vt. 回复；恢复
+result	n. 结果；成绩
+retire	n. 隐居
+return	n. 回来；返回
+reveal	vt. 露出；显示
+revenue	n. 收入；岁入
+reverse	n. 相反；背面
+review	n. 检讨；复习
+reward	n. 报酬；酬谢
+ribbon	n. 缎带；色带
+rice	n. 米；米饭
+rich	a. 富裕的；富饶的
+rid	vt. 免除；以...清除
+ride	n. 骑马；乘坐
+rider	n. 骑手；(文件后的)附件
+ridge	n. 脊；山脊
+rifle	n. 来复枪；步枪
+right	n. 权利；右边
+rigid	a. 坚硬的；刚性的
+ring	n. 环；环形物
+rise	n. 上升；增加
+risk	n. 冒险；危险
+rival	n. 对手；竞争者
+river	n. 河；江
+road	n. 路；道路
+roast	n. 烤肉；烘烤
+robot	n. 机械人；自动机械
+rock	n. 岩石；岩礁
+rocket	n. 火箭；烟火
+rocky	a. 岩石的；多石的
+rod	n. 竿；笞鞭
+role	n. 角色；职责
+roman	a. 罗马的；罗马人
+roof	n. 屋顶；室顶
+room	n. 房间；空位
+root	n. 根；根本
+rope	n. 绳；索
+rose	n. 玫瑰；蔷薇
+rough	n. 粗糙的东西；毛坯
+round	n. 圆；圆形物
+route	n. 路径；途径
+routine	n. 常规；日常工作
+row	n. 排；行
+royal	n. 王室；皇族
+royalty	n. 皇室；王族成员
+rub	n. 摩擦；困难
+rubber	n. 橡皮；橡胶
+rugby	n. 橄榄球；橄榄球赛
+rule	n. 规则；统治
+ruler	n. 统治者；管理者
+ruling	n. 判决；裁定
+run	n. 跑；赛跑
+runner	n. 跑步者；赛跑者
+rural	a. 乡下的；田园的
+rush	n. 匆促；冲进
+sacred	a. 神圣的；献给上帝的
+sad	a. 忧愁的；悲哀的
+sadly	adv. 悲痛地；悲惨地
+safe	n. 保险箱；冷藏室
+safety	n. 安全；保险
+sail	n. 帆；篷
+saint	n. 圣人；圣徒
+salad	n. 色拉
+salary	n. 薪水
+salt	n. 盐；风趣
+same	a. 相同的；同样的
+sample	n. 样品；范例
+sand	n. 沙；沙子
+satisfy	vt. 使满意；满足
+sauce	n. 酱油；调味汁
+save	n. 救球
+saving	n. 存款；挽救
+saw	n. 锯子；谚语
+say	vt. 说；讲
+scale	n. 刻度；衡量
+scare	n. 惊吓；恐慌
+scared	a. 害怕的；担惊受怕的
+scene	n. 场；情景
+scent	n. 气味；香味
+scheme	n. 方案；计划
+school	n. 学校；鱼群
+science	n. 科学；学科
+scope	n. 范围；机会
+score	n. 得分；抓痕
+scout	n. 守候；侦察
+screen	n. 幕；银幕
+screw	n. 螺旋；螺杆
+script	n. 手迹；手稿
+sea	n. 海；海洋
+season	n. 季节；时节
+seat	n. 座；座位
+second	n. 秒；瞬间
+secret	n. 秘密；机密
+section	n. 区段；部分
+sector	n. 扇形；部门
+secure	a. 无虑的；安心的
+see	vt. 看见；查看
+seed	n. 种子；籽
+seek	vt. 寻求；寻找
+seem	vi. 象是；似乎
+seen	see的过去分词
+segment	n. 片段；部分
+select	a. 挑选出来的；极好的
+self	n. 自己；自我
+sell	vt. 卖；背叛
+send	vt. 发送；使进入
+senior	n. 年长者；资深者
+sense	n. 感应；感觉
+sent	send的过去式和过去分词
+series	n. 串联；序列
+serious	a. 严肃的；认真的
+serve	vt. 可作...用；服务
+server	n. 服伺者；上菜用具
+service	n. 服务；贡献
+session	n. 期间；开庭期
+set	n. 日落；同伙
+settle	n. 有背长椅
+seven	num. 七；七个
+several	a. 几个的；一些的
+severe	a. 严格的；尖锐的
+sew	vt. 缝纫；缝合
+shade	n. 荫；阴暗
+shadow	n. 阴影；荫
+shaft	n. 轴；箭杆
+shake	n. 摇动；震动
+shall	aux. 将
+shape	n. 形状；形态
+share	n. 部分；参与
+sharp	n. 半升音调；利刃
+she	pron. 她
+sheep	n. 羊；胆小者
+sheet	n. 床单；张
+shelf	n. 架子；搁板
+shell	n. 贝壳；壳
+shift	n. 变化；移动
+shine	n. 光泽；阳光
+ship	n. 船；舰
+shirt	n. 衬衫；内衣
+shock	n. 震动；冲突
+shoot	n. 射击；狩猎
+shop	n. 商店；工厂
+shore	n. 海岸；海滨
+short	a. 短的；近的
+shorter	a. 较短的；更短的
+shot	n. 发射；炮弹
+should	aux. 应该；将要
+show	n. 显示；表现
+shown	show的过去分词
+shut	n. 关闭
+shy	n. 惊跳；惊避
+sick	n. 病人
+side	n. 旁边；侧
+sight	n. 景观；视力
+sign	n. 符号；招牌
+signal	n. 信号；暗号
+silence	n. 沉默；无声
+silent	a. 沉默的；安静的
+silver	n. 银；银币
+similar	a. 相似的；类似的
+simple	a. 简单的；普通的
+simply	adv. 简单地；只是
+sin	n. 罪；犯罪
+since	prep. 自...以后；自...以来
+sincere	a. 诚实的；正直的
+sing	vi. 唱；唱歌
+singer	n. 歌手
+sink	n. 藏垢的场所；沟渠
+sister	n. 姐妹；姐
+sit	vi. 坐；就座
+site	n. 位置；场所
+six	num. 六；六个
+sixth	num. 第六；六分之一
+sixty	num. 六十；六十个
+size	n. 大小；尺寸
+ski	n. 滑雪橇
+skill	n. 技术；技巧
+skin	n. 皮肤；皮
+sky	n. 天空；天色
+sleep	n. 睡眠；静止
+slice	n. 薄的切片；一部分
+slide	n. 滑；滑道
+slight	n. 轻蔑；怠慢
+slip	n. 滑；滑行
+slope	n. 倾斜；斜坡
+slow	a. 慢的；缓慢的
+small	a. 小的；少的
+smart	a. 聪明的；漂亮的
+smile	n. 微笑；喜色
+smoke	n. 烟；雾气
+smooth	a. 平滑的；平稳的
+snake	n. 蛇；阴险的人
+snow	n. 雪；积雪
+soap	n. 肥皂；阿谀
+soccer	n. 英式足球
+social	a. 社会的；群居的
+society	n. 社会；社交界
+sock	n. 短袜；鞋垫
+soft	a. 软的；温和的
+softly	adv. 柔和地；静静地
+soil	n. 土壤；土地
+solar	a. 太阳的；日光的
+sold	sell的过去式和过去分词
+soldier	n. 军人；士兵
+solid	n. 固体
+solve	vt. 解决；付给
+someone	pron. 有人；某人
+son	n. 儿子；女婿
+song	n. 歌；曲
+soon	adv. 不久；早
+sorry	a. 难过的；悲哀的
+sort	n. 种类；方式
+soul	n. 灵魂；心灵
+sound	n. 声音；语音
+soup	n. 汤；马力
+source	n. 来源；水源
+south	n. 南方；南
+space	n. 位置；空间
+spare	n. 剩余；备用品
+speak	vi. 说；说话
+speaker	n. 说话人；讲演者
+special	n. 专辑；专车
+species	n. 种；类
+speed	n. 速率；速度
+spend	vt. 花费；浪费
+spent	a. 用尽的；精疲力竭的
+spice	n. 香料；药料
+spine	n. 背骨；脊柱
+spirit	n. 精神；心灵
+split	n. 劈开；裂片
+spoke	n. 轮辐
+spoken	a. 口头讲的；口语的
+sponsor	n. 保证人；赞助者
+sport	n. 运动；游戏
+spot	n. 污点；地点
+spray	n. 水沫；浪花
+spread	n. 传播；散布
+spring	n. 春天；弹簧
+spy	n. 间谍；侦探
+squad	n. 班；小队
+square	n. 正方形；街区
+stable	n. 马房；牛棚
+staff	n. 全体人员；工作班子
+stage	n. 阶段；舞台
+stain	n. 污染；污点
+stair	n. 梯级；楼梯
+stairs	n. 楼梯
+stake	n. 桩；炮烙刑
+stall	n. 厩；停车处
+stamp	n. 印；邮票
+stand	n. 站立；站住
+star	n. 星；恒星
+stare	vi. 注视；凝视
+start	n. 惊起；出发
+state	n. 州；状态
+station	n. 车站；站
+status	n. 状态；情形
+stay	n. 停留；逗留
+steady	a. 稳定的；不动摇的
+steam	n. 蒸汽；精力
+steel	n. 钢；钢制品
+step	n. 步骤；步
+stick	n. 棍；棒
+still	n. 蒸馏室；寂静
+stir	n. 骚动；轰动
+stock	n. 树干；祖先
+stolen	steal的过去分词
+stone	n. 石头；宝石
+stood	stand的过去式和过去分词
+stop	n. 停止；车站
+storage	n. 存储器；储藏
+store	n. 商店；贮藏
+storm	n. 暴风雨；骚动
+story	n. 故事；小说
+stove	n. 火炉；窑
+strain	n. 紧张；拉紧
+strange	a. 奇怪的；陌生的
+straw	n. 稻草；麦管
+stream	n. 水流；小河
+street	n. 街道；马路
+stress	n. 压力；紧迫
+stretch	n. 伸展；张开
+strict	a. 严厉的；绝对的
+strike	n. 罢工；打击
+string	n. 线；细绳
+strip	n. 长条；条状
+strong	a. 强壮的；坚固的
+struck	a. 受罢工影响的
+stuck	stick的过去式和过去分词
+student	n. 学生；研究者
+studio	n. 工作室；画室
+study	n. 学习；研究
+stuff	n. 原料；要素
+stupid	a. 愚蠢的；麻木的
+style	n. 风格；时尚
+subject	n. 科目；主题
+submit	vt. 使服从；使受到
+success	n. 成功；成就
+such	a. 如此的；这样的
+sudden	n. 突然；忽然
+suffer	vt. 遭受；经历
+sugar	n. 糖；糖块
+suggest	vt. 提议；建议
+suit	n. 套装；诉讼
+suite	n. 随员；套房
+summary	n. 摘要；概要
+summer	n. 夏季；全盛时期
+summit	n. 顶点；最高阶层
+sun	n. 太阳；日
+sunny	a. 阳光充足的；乐观的
+super	n. 跑龙套角色；冗员
+supply	n. 补给；供给
+support	n. 支持；支撑
+suppose	vt. 推想；假设
+sure	a. 确信；必然的
+surely	adv. 的确地；安全地
+surface	n. 面；表面
+surge	n. 巨涌；汹涌
+surgery	n. 外科；手术
+survey	n. 纵览；视察
+survive	vt. 比...活得长；生存
+suspect	n. 被怀疑者；嫌疑犯
+sustain	vt. 承受；支持
+sweet	n. 甜蜜；糖果
+swift	n. 褐雨燕；快速爬行的小蜥蜴
+swim	n. 游泳；漂浮
+swing	n. 摇摆；振幅
+switch	n. 开关；电闸
+sword	n. 刀；剑
+symbol	n. 符号；象征
+system	n. 系统；体系
+tab	n. 制表(键)；搭襻
+table	n. 桌子；餐桌
+tackle	n. 工具；复滑车
+tag	n. 标签；附属物
+take	vt. 拿；取
+taken	take的过去分词
+talent	n. 天才；才能
+talk	n. 谈话；交谈
+tall	a. 高的；长的
+tank	n. 槽；箱
+tap	n. 轻打；水龙头
+tape	n. 带子；录音带
+target	n. 目标；靶子
+task	n. 工作；任务
+taste	n. 味道；品味
+taught	teach的过去式和过去分词
+tax	n. 税；税款
+tea	n. 茶；茶叶
+teach	vt. 教；讲授
+teacher	n. 教师；老师
+team	n. 队；组
+tear	n. 泪滴；眼泪
+teeth	pl. 牙齿
+tell	vt. 告诉；说
+temple	n. 圣堂；庙宇
+tempo	n. 速度；节奏
+ten	num. 十；十个
+tend	vi. 走向；有某种的倾向
+tender	a. 嫩的；柔软的
+tennis	n. 网球
+tension	n. 紧张；不安
+tent	n. 帐篷；帷幕
+tenth	num. 第十；十分之一
+term	n. 术语；专有名词
+test	n. 测试；试验
+than	conj. 比；除...外
+thank	n. 谢意；感谢
+thanks	n. 感谢；谢意
+that	a. 那；那个
+the	art. 那
+them	pron. 他们；她们
+theme	n. 主题；话题
+then	adv. 然后；当时
+theory	n. 理论；学说
+therapy	n. 治疗
+there	adv. 在那里
+they	pron. 他们；它们
+thick	a. 厚的；粗壮的
+thin	a. 薄的；细的
+thing	n. 事物；东西
+think	vt. 想；考虑
+third	num. 第三；三分之一
+thirty	num. 三十；三十个
+this	pron. 这；本
+those	pron. 那些
+though	adv. 然而；可是
+thought	n. 想法；思想
+thread	n. 线；丝
+threat	n. 恐吓；恶兆
+three	num. 三；三个
+threw	throw的过去式
+throat	n. 咽喉；喉咙
+through	adv. 穿越；从头至尾
+throw	vt. 投；掷
+thrown	throw的过去分词
+thumb	n. 拇指
+thus	adv. 如此；因此
+ticket	n. 票；券
+tide	n. 潮；潮汐
+tidy	n. 椅子的背罩；装杂物的容器
+tie	n. 带子；线
+tight	a. 紧的；密封的
+time	n. 时间；时侯
+timely	a. 及时的；适时的
+timer	n. 计时员；计时器
+tiny	a. 很少的；微小的
+tip	n. 顶；尖端
+tired	a. 疲累的；疲乏的
+tissue	n. 薄的织物；薄纱
+title	n. 头衔；名称
+today	n. 今天；当今
+toe	n. 足趾；趾部
+token	n. 表征；记号
+ton	n. 吨
+tone	n. 音调；音质
+tongue	n. 舌；语言能力
+tonight	n. 今晚；今夜
+tool	n. 工具；机床
+tooth	n. 牙齿；齿状物
+top	n. 顶部；顶端
+topic	n. 主题；论题
+total	a. 全体的；总的
+totally	adv. 完全地
+touch	n. 触觉；碰
+tough	n. 恶棍
+tour	n. 旅游；观光旅行
+tourism	n. 观光业；游览
+toward	prep. 向；对于
+tower	n. 塔；高楼
+town	n. 城镇；市
+toy	n. 玩具；小玩艺儿
+track	n. 轨迹；足迹
+trade	n. 贸易；商业
+traffic	n. 交通；通行
+trail	n. 踪迹；痕迹
+trailer	n. 追踪者；拖车
+train	n. 火车；列车
+trainer	n. 训练员；驯马师
+trait	n. 特征；特性
+transit	n. 经过；通行
+trash	n. 垃圾；废物
+travel	n. 旅行；游历
+treat	n. 宴请；款待
+treaty	n. 条约；谈判
+tree	n. 树；木料
+trend	n. 趋势；倾向
+trial	n. 审判；试验
+tribal	a. 部落的；宗族的
+tribe	n. 宗族；部落
+trick	n. 诡计；欺诈
+tried	a. 试验过的；可靠的
+tries	n. 尝试；试验（try的复数）
+trip	n. 旅行；绊倒
+trouble	n. 烦恼；麻烦
+truck	n. 卡车；货车
+true	a. 真实的；正确的
+truly	adv. 真实地；不假
+trust	n. 信任；信赖
+truth	n. 事实；实情
+try	n. 尝试；试验
+trying	a. 难受的；难堪的
+tumor	n. 肿大；肿块
+tune	n. 歌曲；主旋律
+tunnel	n. 隧道；地下道
+turn	n. 转弯；转动
+tutor	n. 家庭教师；导师
+twelve	num. 十二；十二个
+twenty	num. 二十；二十个
+twice	adv. 两次；两倍
+twin	n. 双胞胎中一人；一对非常相像的人(或物)中的一个
+twist	n. 一扭；扭曲
+two	num. 二；二个
+type	n. 类型；样式
+typical	a. 典型的；象征性的
+uncle	n. 叔父；伯父
+under	prep. 在...之下；低于
+uniform	n. 制服
+union	n. 联盟；联合
+unit	n. 单位；分队
+unite	vi. 联合；接合
+unity	n. 一致；联合
+unknown	a. 不知道的；未知的
+unless	conj. 除非
+unlike	a. 不像的；不同的
+until	prep. 直到；在...以前
+unusual	a. 不寻常的；罕见的
+update	vt. 更新；使现代化
+upgrade	n. 上坡；升级
+upon	prep. 在...之上；迫近
+upper	a. 上面的；较高的
+upset	a. 弄翻的；混乱的
+urban	a. 都市的；住在都市的
+urge	n. 冲动；推动力
+urgent	a. 紧急的；急迫的
+usage	n. 用法；使用
+use	n. 使用；习惯
+used	a. 使用过的；二手的
+useful	a. 有用的；有益的
+user	n. 使用者
+usual	a. 平常的；通常的
+utter	a. 全然的；绝对的
+valid	a. 有确实根据的；有法律效力的
+valley	n. 山谷；溪谷
+value	n. 价值；价格
+valve	n. 活瓣；阀
+van	n. 货车；篷车
+vapor	n. 汽；蒸气
+varying	[计] 改变
+vast	a. 巨大的；广大的
+vault	n. 拱顶；窖
+vehicle	n. 交通工具；车辆
+venture	n. 冒险；风险
+verb	n. 动词
+verse	n. 诗；韵文
+version	n. 一种描述；版本
+versus	prep. 对...
+very	a. 真正的；恰好的
+vessel	n. 船；容器
+veteran	n. 老手；退伍军人
+victim	n. 受害人；牺牲者
+video	n. 影像；电视
+view	n. 视野；风景
+viewer	n. 观察者；看电视者
+vigor	n. 精力；活力
+villa	n. 别墅
+village	n. 村庄
+vinyl	n. 乙烯基
+violent	a. 暴力的；猛烈的
+viral	a. 病毒的；病毒引起的
+virtual	a. 实际上起作用的；虚的
+virtue	n. 德行；美德
+virus	n. 病毒；滤过性病毒
+visible	a. 看得见的；明显的
+vision	n. 视觉；眼光
+visit	n. 拜访；访问
+visitor	n. 参观者；游客
+vital	a. 生命的；重要的
+vivid	a. 生动的；鲜明的
+vocal	a. 嗓音的；声音的
+voice	n. 声音；嗓音
+volume	n. 册；卷
+vote	n. 投票；选举
+voter	n. 选民；投票人
+wagon	n. 四轮马车；货车
+wait	n. 等待；等候
+wake	vt. 叫醒；激发
+walk	n. 走；散步
+walker	n. 徒步者；轻便鞋
+wall	n. 墙；墙壁
+wander	vi. 游荡；漫步
+want	n. 需要的东西；缺乏
+war	n. 战争；战争状态
+warm	a. 暖和的；暖的
+warning	n. 警告；预告
+was	be的过去式
+wash	n. 洗；洗涤
+waste	n. 浪费；废物
+watch	n. 观察；手表
+water	n. 水；雨水
+wave	n. 波；波浪
+way	n. 路；路线
+ways	n. 方法（way的复数）；滑路
+weak	a. 不牢固的；弱的
+wealth	n. 财富；资源
+weapon	n. 武器；兵器
+wear	n. 穿着；戴
+weather	n. 天气；气象
+weave	n. 编法；织法
+web	n. 网；蛛丝
+wedge	n. 楔子；楔形物
+week	n. 星期；周
+weekly	n. 周刊；周报
+weigh	vt. 称...重量；衡量
+weight	n. 重；重量
+weird	a. 怪异的；超自然的
+welcome	n. 欢迎；欢迎词
+welfare	n. 福利；安宁
+well	n. 井；泉水
+went	go的过去式
+were	be的过去式
+west	n. 西方；西部
+western	n. 西方人；西部片
+wet	n. 湿气；潮湿
+whale	n. 鲸
+what	pron. 什么
+wheat	n. 小麦
+wheel	n. 轮子；车轮
+when	conj. 当...的时候
+where	adv. 在哪里
+whereas	conj. 然而；鉴于
+whether	conj. 是否；不论
+which	pron. 哪一个；那一个
+while	n. 一会儿；(一段)时间
+white	n. 白色；洁白
+who	pron. 谁
+whole	n. 全部；全体
+whose	pron. 谁的
+why	adv. 为什么
+wide	a. 宽的；广阔的
+widow	n. 寡妇；孀妇
+width	n. 宽度；宽广
+wife	n. 妻子；太太
+wild	n. 荒野；荒地
+will	n. 意志；决心
+willing	a. 乐意的；自愿的
+win	vt. 赢得；打胜
+wind	n. 风；气息
+window	n. 窗户；窗子
+wine	n. 葡萄酒；果酒
+wing	n. 翅膀；翼
+winner	n. 胜利者；优胜者
+winter	n. 冬季；萧条期
+wipe	n. 擦拭；用力打
+wire	n. 电线；电报
+wisdom	n. 智慧；明智行为
+wise	a. 明智的；慎虑的
+wish	n. 希望；愿望
+wit	n. 机智；智力
+witch	n. 巫婆；女巫
+with	prep. 和...在一起；以
+without	prep. 没有；不
+woman	n. 女人；妇女
+women	pl. 女人
+wonder	n. 奇迹；惊奇
+wood	n. 木材；木制品
+wooden	a. 木制的；呆笨的
+wool	n. 羊毛；毛织物
+word	translation
+work	n. 工作；劳动
+worker	n. 工人；劳动者
+working	n. 工作；运转
+world	n. 世界；地球
+worry	n. 担心；烦恼
+worse	n. 更坏的事；更恶劣的事
+worst	n. 最坏；最坏的时候
+worth	n. 价值；财产
+would	aux. 将；愿意
+wound	n. 创伤；伤口
+wow	interj. (非正式)哇
+wrist	n. 手腕；腕关节
+write	vt. 书写；著述
+writer	n. 作家；撰稿者
+writing	n. 书写；著作
+written	a. 书面的；写成文字的
+wrong	a. 错误的；不正当的
+wrote	write的过去式
+yard	n. 码；庭院
+year	n. 年；年度
+yellow	n. 黄色
+yes	adv. 是
+yet	adv. 还；尚
+yield	n. 生产量；投资收益
+you	pron. 你；你们
+young	a. 年轻的；无经验的
+younger	n. 年纪较小者
+your	pron. 你的；你们的
+youth	n. 年轻；青年时代
+zero	n. 零；零点
+zip	n. 尖啸声；拉链
+zone	n. 地带；带
+zoo	n. 动物园
+`;
+const GLOSS = {};
+GLOSS_RAW.trim().split("\n").forEach(line => {
+  const i = line.indexOf("\t");
+  if (i > 0) GLOSS[line.slice(0, i)] = line.slice(i + 1);
+});
+function glossOf(w){ return GLOSS[w] || ""; }
+
+const VAL = {a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
+const COUNTS = {a:9,b:2,c:2,d:4,e:12,f:2,g:3,h:2,i:9,j:1,k:1,l:4,m:2,n:6,o:8,p:2,q:1,r:6,s:4,t:6,u:4,v:2,w:2,x:1,y:2,z:1};
+
+/* ========================= 词灵牌局 · 引擎 ========================= */
+const TIERS = {
+  starter:{label:'入门', hand:14, slots:5},
+  core:   {label:'进阶', hand:12, slots:5},
+  hard:   {label:'挑战', hand:12, slots:4}
+};
+const MAX_ROUND = 8;
+const START_GOLD = 8;
+const MAX_HEARTS = 3;
+
+function loadSettings(){
+  const s = {tier:'core', case:'upper'};
+  try{
+    const o = JSON.parse(localStorage.getItem('wordTilesSettings') || 'null');
+    if(o && TIERS[o.tier]) s.tier = o.tier;
+    if(o && (o.case === 'upper' || o.case === 'lower')) s.case = o.case;
+  }catch(e){}
+  return s;
+}
+function saveSettings(){
+  try{ localStorage.setItem('wordTilesSettings', JSON.stringify(settings)); }catch(e){}
+}
+const settings = loadSettings();
+function wordText(w){ return settings.case === 'lower' ? w : w.toUpperCase(); }
+
+/* ---------- 纯函数 ---------- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function letterSum(w){
+  let s = 0;
+  for(const c of w) s += VAL[c] || 0;
+  return s;
+}
+function tileValue(t){
+  const base = (VAL[t.ch] || 0) * (t.star || 1);
+  return base + ((t.star || 1) > 1 && owned('star') ? 5 : 0);
+}
+function canForm(tiles, w){
+  const cnt = new Uint8Array(26);
+  for(const t of tiles) cnt[t.ch.charCodeAt(0) - 97]++;
+  for(const c of w){
+    const i = c.charCodeAt(0) - 97;
+    if(--cnt[i] < 0) return false;
+  }
+  return true;
+}
+let _fSig = null, _fList = [];
+function formableWords(tiles){
+  const sig = tiles.map(t => t.ch).join('|');
+  if(tiles === state.hand && sig === _fSig) return _fList;
+  const out = [];
+  for(const w of ALL_WORDS){
+    if(w.length <= tiles.length && canForm(tiles, w)) out.push(w);
+  }
+  if(tiles === state.hand){ _fSig = sig; _fList = out; }
+  return out;
+}
+function priceOf(ch){
+  const v = VAL[ch] || 1;
+  const base = v <= 1 ? 1 : v <= 3 ? 2 : 3;
+  return base;
+}
+
+/* 词性 & 词条标签 */
+const TAG_CACHE = {};
+function tagsOf(w){
+  if(TAG_CACHE[w]) return TAG_CACHE[w];
+  const t = [];
+  const g = glossOf(w);
+  const m = /^([a-z\/]+)\./.exec(g);
+  if(m){
+    const ps = m[1].split('/');
+    if(ps.indexOf('n') >= 0) t.push('n');
+    if(ps.some(p => p.charAt(0) === 'v')) t.push('v');
+    if(ps.some(p => p === 'a')) t.push('a');
+  }
+  if(w.length >= 7) t.push('l');
+  if(/[jqxz]/.test(w)) t.push('r');
+  TAG_CACHE[w] = t;
+  return t;
+}
+
+const SYN = {
+  n:{label:'名词', th:[2,4,6], fx:['伤害 +15%','伤害 +30%','伤害 +50%']},
+  v:{label:'动词', th:[2,4,6], fx:['连击步进 +0.10','连击步进 +0.20','连击步进 +0.35']},
+  a:{label:'形容词', th:[2,4,6], fx:['每回合首词 +1 金','提示多给 1 个词','商店字母 -1 金']},
+  l:{label:'长词 ≥7', th:[2,4], fx:['伤害 +8','伤害 +18']},
+  r:{label:'稀有 JQ XZ', th:[2,3], fx:['无视护甲','伤害 ×1.5']}
+};
+const SYN_KEYS = ['n','v','a','l','r'];
+
+/* 词灵特性 */
+const TRAITS = {
+  open:{label:'无特性', desc:'来者不拒，什么词都吃。', gate:()=>null},
+  long6:{label:'只吃长词', desc:'只有 6 字母以上的词能造成伤害。',
+    gate:w => w.length >= 6 ? null : '它只吃 6 字母以上的长词，这个词太短。'},
+  noe:{label:'免疫 E', desc:'含字母 E 的词完全无效。',
+    gate:w => w.indexOf('e') < 0 ? null : '含 E 的词对它无效，换个不含 E 的词。'},
+  short4:{label:'只吃短词', desc:'只有 3–4 字母的词能造成伤害。',
+    gate:w => w.length <= 4 ? null : '它只吃 3–4 字母的短词，长词会滑开。'},
+  rareArmor:{label:'稀有护甲', desc:'只有含 J Q X Z 的词才能穿透护甲。',
+    gate:()=>null},
+  regen:{label:'再生', desc:'每次被击中后回复 4 点血。', gate:()=>null}
+};
+
+/* 8 只词灵 */
+const ROSTER = [
+  {name:'词灵·蚁',  sigil:'蚁', hp:45,  armor:0, trait:'open'},
+  {name:'词灵·石像', sigil:'石', hp:80,  armor:2, trait:'long6'},
+  {name:'词灵·雾',  sigil:'雾', hp:120, armor:2, trait:'noe'},
+  {name:'词灵·双头', sigil:'双', hp:165, armor:3, trait:'short4'},
+  {name:'词灵·铁壁', sigil:'壁', hp:215, armor:7, trait:'rareArmor'},
+  {name:'词灵·苔',  sigil:'苔', hp:275, armor:4, trait:'regen'},
+  {name:'词灵·幽影', sigil:'影', hp:340, armor:5, trait:'long6'},
+  {name:'词灵王',   sigil:'王', hp:420, armor:8, trait:'rareArmor', boss:true}
+];
+const TIER_HP = {starter:0.85, core:1, hard:1.15};
+
+/* 遗物 */
+const RELICS = [
+  {id:'wildE',        name:'万能 E',   desc:'每回合开始送 1 张 E'},
+  {id:'firstDouble',  name:'首击双倍', desc:'每回合第一个词伤害 ×2'},
+  {id:'halfShop',     name:'批发商',   desc:'商店所有字母 -1 金'},
+  {id:'moreHand',     name:'扩充字母区', desc:'字母区上限 +2'},
+  {id:'interest',     name:'银行家',   desc:'利息上限 +2'},
+  {id:'freeRoll',     name:'免费刷新', desc:'每回合 1 次免费刷新'},
+  {id:'keepStar',     name:'星辉',     desc:'开局送 1 颗随机金星'},
+  {id:'comboKeep',    name:'惯性',     desc:'扇空时连击只掉 1 层，不清零'},
+  {id:'pierce',       name:'破甲锥',   desc:'所有攻击无视 3 点护甲'},
+  {id:'fourth',       name:'追加一击', desc:'每回合攻击次数 +1'},
+  {id:'golden',       name:'点金手',   desc:'每回合额外 +3 金'},
+  {id:'wildcard',     name:'词根库',   desc:'每回合 2 次免费换字母'}
+];
+
+/* 城邦：每局开局随机，全局生效 */
+const CITIES = [
+  {id:'market', name:'词灵市集', desc:'开局 +5 金，每回合收入 +1 金', fx:{gold:5, income:1}},
+  {id:'forge',  name:'字母熔炉', desc:'商店所有字母 -1 金，但词灵血量 +10%', fx:{shopMinus:1, hpMul:0.10}},
+  {id:'storm',  name:'风暴竞技场', desc:'每回合攻击次数 +1，但词灵血量 +25%', fx:{hits:1, hpMul:0.25}},
+  {id:'scholar',name:'学者回廊', desc:'学会一个新词 +4 金，但词灵血量 +10%', fx:{codexGold:4, hpMul:0.10}},
+  {id:'long',   name:'长词荒野', desc:'6 字母以上的词伤害 +30%', fx:{longMul:0.30}},
+  {id:'nest',   name:'词灵巢穴', desc:'每回合开始随机送 1 张字母', fx:{freeTile:1}},
+  {id:'calm',   name:'静默之湖', desc:'连击上限提到 3.0，连击步进 +0.05', fx:{comboCap:0.8, comboStep:0.05}}
+];
+
+/* 海克斯：第 1、4、7 回合各三选一，银 / 金 / 彩三档 */
+const HEXES = [
+  {id:'golden',      tier:1, name:'点金手',   desc:'每回合额外 +3 金'},
+  {id:'firstDouble', tier:1, name:'先手',     desc:'每回合第一个词伤害 ×2'},
+  {id:'wildE',       tier:1, name:'万能 E',   desc:'每回合开始送 1 张 E'},
+  {id:'flat',        tier:2, name:'锋刃',     desc:'每次攻击额外 +6 真实伤害'},
+  {id:'star',        tier:2, name:'星辉',     desc:'金星字母面值额外 +5'},
+  {id:'moreHand',    tier:2, name:'备席',     desc:'字母区上限 +2'},
+  {id:'pct',         tier:3, name:'词力共鸣', desc:'所有词伤害 +25%'},
+  {id:'pierce',      tier:3, name:'破甲',     desc:'所有攻击无视 3 点护甲'},
+  {id:'fourth',      tier:3, name:'狂风',     desc:'每回合攻击次数 +1'}
+];
+const HEX_TIER = {1:'银', 2:'金', 3:'彩'};
+
+let uid = 0;
+function rnd(n){ return Math.floor(Math.random() * n); }
+
+/* ========================= 状态 ========================= */
+const CODEX = (() => {
+  const s = new Set();
+  try{
+    const arr = JSON.parse(localStorage.getItem('wordSpiritCodex') || '[]');
+    if(Array.isArray(arr)) arr.forEach(w => DICT.has(w) && s.add(w));
+  }catch(e){}
+  return s;
+})();
+function saveCodex(){
+  try{ localStorage.setItem('wordSpiritCodex', JSON.stringify([...CODEX])); }catch(e){}
+}
+
+const state = {
+  phase:'prep', round:1, gold:START_GOLD, hearts:MAX_HEARTS,
+  hand:[], shop:[], locked:false, freeRolls:0, freeSwaps:0,
+  enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[], usedWords:[],
+  selected:[], relics:[], hexes:[], city:null, last:null, over:false, won:false,
+  msg:'', msgType:'', newWords:[], hintIdx:0, log:[], rollCost:2
+};
+
+function tierCfg(){ return TIERS[settings.tier]; }
+function cityFx(){ return state.city ? state.city.fx : {}; }
+function owned(id){ return state.relics.indexOf(id) >= 0 || state.hexes.indexOf(id) >= 0; }
+function hasRelic(id){ return state.relics.indexOf(id) >= 0; }
+function cap(){ return tierCfg().hand + (owned('moreHand') ? 2 : 0); }
+function hitsPerRound(){ return 4 + (owned('fourth') ? 1 : 0) + (cityFx().hits || 0); }
+function shopSlots(){ return tierCfg().slots; }
+function interestCap(){ return 3 + (hasRelic('interest') ? 2 : 0); }
+function shopPrice(ch){
+  let p = priceOf(ch) - (hasRelic('halfShop') ? 1 : 0) - (cityFx().shopMinus || 0);
+  if(synLv('a') >= 3) p -= 1;
+  return Math.max(1, p);
+}
+/* ---------- 羁绊统计 ---------- */
+function synTable(tiles){
+  const ts = tiles || state.hand;
+  const words = formableWords(ts);
+  const marks = {n:new Set(), v:new Set(), a:new Set(), l:new Set(), r:new Set()};
+  for(const w of words){
+    const tags = tagsOf(w);
+    if(!tags.length) continue;
+    const used = new Set();
+    for(const c of w){
+      const t = ts.find(x => x.ch === c && !used.has(x.id));
+      if(t) used.add(t.id);
+    }
+    tags.forEach(tag => { if(marks[tag]) used.forEach(id => marks[tag].add(id)); });
+  }
+  const out = {};
+  SYN_KEYS.forEach(k => out[k] = marks[k].size);
+  return out;
+}
+function refreshSyn(){ state.syn = synTable(state.hand); return state.syn; }
+function synCount(k){ return (state.syn || refreshSyn())[k] || 0; }
+function synLv(k){
+  const n = synCount(k), th = SYN[k].th;
+  let lv = 0;
+  th.forEach((t, i) => { if(n >= t) lv = i + 1; });
+  return lv;
+}
+
+/* ---------- 词灵 ---------- */
+function makeEnemy(round){
+  const b = ROSTER[round - 1];
+  const scale = (TIER_HP[settings.tier] || 1) * (1 + (cityFx().hpMul || 0));
+  const hp = Math.round(b.hp * scale);
+  return {name:b.name, sigil:b.sigil, max:hp, hp:hp, armor:b.armor, trait:b.trait, boss:!!b.boss};
+}
+function randomTile(){
+  const keys = Object.keys(COUNTS);
+  const total = keys.reduce((a, k) => a + COUNTS[k], 0);
+  let r = rnd(total);
+  for(const ch of keys){
+    r -= COUNTS[ch];
+    if(r < 0) return {id: uid++, ch, star:1};
+  }
+  return {id: uid++, ch:'e', star:1};
+}
+function pushLog(t){
+  state.log.unshift('R' + state.round + ' · ' + t);
+  if(state.log.length > 50) state.log.pop();
+}
+function note(text, warn){
+  if(state.phase === 'battle'){ state.msg = text; state.msgType = warn ? 'warn' : ''; }
+  else { state.shopMsg = text; state.shopWarn = !!warn; }
+  render();
+}
+
+/* ---------- 三合升星 ---------- */
+function mergeTray(){
+  const stars = [];
+  for(let guard = 0; guard < 20; guard++){
+    const groups = {};
+    state.hand.forEach(t => {
+      const k = t.ch + '|' + (t.star || 1);
+      (groups[k] = groups[k] || []).push(t);
+    });
+    let hit = null;
+    for(const k in groups){
+      if(groups[k].length >= 3 && groups[k][0].star < 9){ hit = groups[k]; break; }
+    }
+    if(!hit) break;
+    const ch = hit[0].ch, st = hit[0].star;
+    const ids = hit.slice(0, 3).map(t => t.id);
+    state.hand = state.hand.filter(t => ids.indexOf(t.id) < 0);
+    state.hand.push({id: uid++, ch, star: st * 3, fresh: true});
+    stars.push({ch, star: st * 3});
+  }
+  if(stars.length){
+    state.hand.sort((a, b) => a.ch < b.ch ? -1 : a.ch > b.ch ? 1 : (a.star - b.star));
+    stars.forEach(s => pushLog('合出 <b>' + wordText(s.ch) + '</b> 金星（面值 ' + s.star + ' 倍）'));
+  }
+  refreshSyn();
+  return stars;
+}
+
+/* ---------- 商店 ---------- */
+function rollShop(force){
+  const keep = state.locked && !force;
+  const next = [];
+  for(let i = 0; i < shopSlots(); i++){
+    const old = keep ? state.shop[i] : null;
+    if(old && !old.sold){ next.push({ch: old.ch, cost: old.cost, sold: false}); continue; }
+    const t = randomTile();
+    next.push({ch: t.ch, cost: shopPrice(t.ch), sold: false});
+  }
+  state.shop = next;
+}
+function reroll(){
+  if(state.phase !== 'prep') return;
+  if(state.freeRolls > 0){ state.freeRolls--; rollShop(true); note('免费刷新一次。'); return; }
+  if(state.gold < 2){ note('刷新要 2 金。', true); return; }
+  state.gold -= 2;
+  rollShop(true);
+  note('刷新完成。');
+}
+function buyTile(i){
+  if(state.phase !== 'prep' || state.over) return;
+  const s = state.shop[i];
+  if(!s || s.sold) return;
+  if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张），先拼词腾位置。', true); return; }
+  if(state.gold < s.cost){ note('金币不够，「' + wordText(s.ch) + '」要 ' + s.cost + ' 金。', true); return; }
+  state.gold -= s.cost;
+  s.sold = true;
+  state.hand.push({id: uid++, ch: s.ch, star: 1});
+  refreshSyn();
+  const stars = mergeTray();
+  if(stars.length) note('买下 <b>' + wordText(s.ch) + '</b>，并合成了 ' + stars.length + ' 颗金星。');
+  else note('买下 <b>' + wordText(s.ch) + '</b>（-' + s.cost + ' 金）。');
+  render();
+}
+
+/* ---------- 伤害 ---------- */
+function usedTiles(word, tiles){
+  const pool = (tiles || state.hand).slice().sort((a, b) => tileValue(b) - tileValue(a));
+  const used = [];
+  for(const c of word){
+    const i = pool.findIndex(t => t.ch === c);
+    if(i < 0) return null;
+    used.push(pool[i]); pool.splice(i, 1);
+  }
+  return used;
+}
+function comboStep(){ return 0.10 + (cityFx().comboStep || 0) + [0, 0.10, 0.20, 0.35][synLv('v')]; }
+function comboMult(){ return Math.min(2.2 + (cityFx().comboCap || 0), 1 + comboStep() * state.combo); }
+function damageOf(w, tiles){
+  if(!w || !DICT.has(w)) return 0;
+  const u = usedTiles(w, tiles);
+  const sum = u ? u.reduce((a, t) => a + tileValue(t), 0) : letterSum(w);
+  const flat = synLv('l') >= 2 ? 18 : synLv('l') >= 1 ? 8 : 0;
+  const base = sum + Math.max(0, w.length - 3) * 3 + flat;
+  let mult = comboMult() * (1 + [0, 0.15, 0.30, 0.50][synLv('n')]);
+  if(synLv('r') >= 2) mult *= 1.5;
+  if(owned('firstDouble') && state.hits === 0) mult *= 2;
+  if(cityFx().longMul && w.length >= 6) mult *= 1 + cityFx().longMul;
+  if(owned('pct')) mult *= 1.25;
+  return Math.max(1, Math.round(base * mult));
+}
+
+/* ---------- 回合流程 ---------- */
+function startRun(){
+  uid = 0;
+  state.phase = 'prep'; state.round = 1; state.gold = START_GOLD; state.hearts = MAX_HEARTS;
+  state.hand = []; state.relics = []; state.hexes = []; state.selected = []; state.locked = false;
+  state.over = false; state.won = false; state.battleLog = []; state.log = [];
+  state.msg = ''; state.msgType = ''; state.shopMsg = ''; state.shopWarn = false;
+  state.hintIdx = 0; state.last = null; state.newWords = []; state.combo = 0; state.hits = 0;
+  state.usedWords = []; state.totalDmg = 0;
+  state.city = CITIES[rnd(CITIES.length)];
+  state.gold += cityFx().gold || 0;
+  const start = Math.max(7, tierCfg().hand - 4);
+  for(let i = 0; i < start; i++) state.hand.push(randomTile());
+  mergeTray();
+  state.enemy = makeEnemy(1);
+  state.freeRolls = owned('freeRoll') ? 1 : 0;
+  state.freeSwaps = owned('wildcard') ? 2 : 0;
+  rollShop(true);
+  pushLog('牌局开始：' + tierCfg().label + '档 · 城邦「' + state.city.name + '」，' + state.gold + ' 金、' + state.hand.length + ' 张字母。');
+  render();
+  showHexPick();
+}
+function beginRound(){
+  state.phase = 'prep';
+  state.selected = []; state.combo = 0; state.hits = 0; state.battleDmg = 0;
+  state.battleLog = []; state.hintIdx = 0; state.msg = ''; state.msgType = '';
+  state.shopMsg = ''; state.shopWarn = false; state.newWords = []; state.usedWords = [];
+  state.enemy = makeEnemy(state.round);
+  state.freeRolls = owned('freeRoll') ? 1 : 0;
+  state.freeSwaps = owned('wildcard') ? 2 : 0;
+
+  const inc = 5 + (cityFx().income || 0) + Math.min(interestCap(), Math.floor(state.gold / 10)) + (owned('golden') ? 3 : 0);
+  state.gold += inc;
+
+  if(owned('wildE')) state.hand.push({id: uid++, ch:'e', star:1});
+  for(let i = 0; i < (cityFx().freeTile || 0); i++) state.hand.push(randomTile());
+  while(state.hand.length < 3) state.hand.push(randomTile());
+  mergeTray();
+  rollShop(false);
+  pushLog('第 ' + state.round + ' 回合备战：收入 +' + inc + ' 金。');
+  render();
+  if(state.round === 4 || state.round === 7) showHexPick();
+}
+function startBattle(){
+  if(state.phase !== 'prep' || state.over) return;
+  if(state.hand.length < 3){ note('字母太少，先买几张。', true); return; }
+  if(!formableWords(state.hand).length){ note('这手字母拼不出词，先买几张或换个字母。', true); return; }
+  state.phase = 'battle';
+  state.hits = 0; state.combo = 0; state.battleDmg = 0; state.usedWords = [];
+  state.battleLog = []; state.selected = []; state.msg = ''; state.msgType = '';
+  refreshSyn();
+  pushLog('开战：' + state.enemy.name + '（' + TRAITS[state.enemy.trait].desc + '）。');
+  render();
+}
+/* ---------- 战斗操作 ---------- */
+const el = id => document.getElementById(id);
+
+function currentWord(){
+  return state.selected
+    .map(id => state.hand.find(t => t.id === id))
+    .filter(Boolean).map(t => t.ch).join('');
+}
+function toggleSelect(id){
+  if(state.over || state.phase !== 'battle') return;
+  const i = state.selected.indexOf(id);
+  if(i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
+  state.msg = ''; state.hintIdx = 0;
+  render();
+}
+function clearSel(){ state.selected = []; state.msg = ''; render(); }
+function shakeSel(){
+  document.querySelectorAll('.ltile.sel').forEach(e => {
+    e.classList.add('shake');
+    setTimeout(() => e.classList.remove('shake'), 320);
+  });
+}
+function breakCombo(){
+  state.combo = hasRelic('comboKeep') ? Math.max(0, state.combo - 1) : 0;
+}
+function attack(){
+  if(state.over || state.phase !== 'battle') return;
+  const w = currentWord();
+  if(w.length < 3){ note('至少拼 3 个字母。', true); return; }
+  if(!DICT.has(w)){ note('「' + wordText(w) + '」不在词库，换个拼法。', true); shakeSel(); breakCombo(); render(); return; }
+  if(state.usedWords.indexOf(w) >= 0){ note('「' + wordText(w) + '」本回合已经打过了，换个词。', true); shakeSel(); return; }
+  const gate = TRAITS[state.enemy.trait].gate(w);
+  if(gate){ note(gate, true); shakeSel(); breakCombo(); render(); return; }
+
+  let fresh = false;
+  if(!CODEX.has(w)){
+    CODEX.add(w); saveCodex();
+    const bonus = cityFx().codexGold || 1;
+    state.gold += bonus; state.newWords.push(w); fresh = true;
+    pushLog('学会新词 <b>' + wordText(w) + '</b>（+' + bonus + ' 金）');
+  }
+
+  const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
+  const dmg = damageOf(w, selTiles);
+  const pierce = synLv('r') >= 1 || owned('pierce') ||
+    (state.enemy.trait === 'rareArmor' && /[jqxz]/.test(w));
+  const armor = Math.max(0, state.enemy.armor - (owned('pierce') ? 3 : 0));
+  const eff = pierce ? 0 : armor;
+  const loss = Math.max(1, dmg - eff) + (owned('flat') ? 6 : 0);
+
+  state.hits += 1;
+  state.combo += 1;
+  state.usedWords.push(w);
+  state.enemy.hp = Math.max(0, state.enemy.hp - loss);
+  state.battleDmg += loss;
+  state.totalDmg = (state.totalDmg || 0) + loss;
+  state.last = {word:w, dmg:loss};
+  state.battleLog.unshift({word:w, dmg:loss, raw:dmg, armor:eff, fresh, pierce});
+
+  state.selected = []; state.hintIdx = 0;
+
+  pushLog('攻击 <b>' + wordText(w) + '</b>：' + dmg + ' 伤害' +
+    (eff ? ' − ' + eff + ' 护甲' : (pierce ? '（破甲）' : '')) + ' → 扣血 ' + loss + '。');
+
+  if(state.enemy.trait === 'regen' && state.enemy.hp > 0){
+    state.enemy.hp = Math.min(state.enemy.max, state.enemy.hp + 4);
+    pushLog('苔灵再生，回复 4 血。');
+  }
+  refreshSyn();
+  state.msg = ''; state.msgType = '';
+
+  if(state.enemy.hp <= 0){ render(); return winRound(); }
+  if(state.hits >= hitsPerRound()){ render(); return loseRound(); }
+  render();
+  checkStuck();
+}
+function checkStuck(){
+  if(state.phase !== 'battle' || state.over) return;
+  if(state.hand.length >= 3) return;
+  pushLog('字母区只剩 ' + state.hand.length + ' 张，拼不出词，本回合结束。');
+  loseRound();
+}
+
+function swapOne(){
+  if(state.over || state.phase !== 'battle') return;
+  if(state.selected.length !== 1){ note('选中 1 张字母再换。', true); return; }
+  const freeUse = state.freeSwaps > 0;
+  const rescue = !formableWords(state.hand).filter(w => state.usedWords.indexOf(w) < 0).length;
+  if(!freeUse && !rescue && state.gold < 1){ note('换字母要 1 金。', true); return; }
+  const id = state.selected[0];
+  const i = state.hand.findIndex(t => t.id === id);
+  if(i < 0) return;
+  if(freeUse) state.freeSwaps -= 1;
+  else if(!rescue) state.gold -= 1;
+  state.hand[i] = randomTile();
+  state.selected = []; state.hintIdx = 0;
+  breakCombo();
+  mergeTray();
+  note('换掉一张字母' + (freeUse ? '（免费次数）' : (rescue ? '（拼不出词，免费用）' : '（-1 金）')) + '。');
+}
+
+function hint(){
+  if(state.over || state.phase !== 'battle') return;
+  const gate = TRAITS[state.enemy.trait].gate;
+  const list = formableWords(state.hand)
+    .filter(w => !gate(w) && state.usedWords.indexOf(w) < 0)
+    .map(w => ({w, dmg: damageOf(w)}))
+    .sort((a, b) => b.dmg - a.dmg || b.w.length - a.w.length || (a.w < b.w ? -1 : 1));
+  if(!list.length){ note('这手字母拼不出能打它的词，换几张试试。', true); return; }
+  const extra = Math.min(synLv('a') >= 2 ? 2 : 1, list.length);
+  const start = state.hintIdx % list.length;
+  const shown = [];
+  for(let k = 0; k < extra; k++) shown.push(list[(start + k) % list.length]);
+  state.msg = '可打：' + shown.map(s => '<b>' + wordText(s.w) + '</b>（' + s.dmg + ' 伤害）').join('、') +
+    ' · 第 ' + (start + 1) + '/' + list.length + ' 个' + (list.length > 1 ? '，再点「提示」换下一批' : '');
+  state.msgType = '';
+  state.hintIdx = (start + extra) % list.length;
+  render();
+  highlightWord(shown[0].w);
+}
+function highlightWord(w){
+  const used = new Set(), ids = [];
+  for(const c of w){
+    const t = state.hand.find(x => x.ch === c && !used.has(x.id));
+    if(!t) continue;
+    used.add(t.id); ids.push(t.id);
+  }
+  document.querySelectorAll('.ltile').forEach(e => {
+    e.classList.toggle('hint', ids.indexOf(Number(e.dataset.id)) >= 0);
+  });
+}
+
+/* ---------- 结算 ---------- */
+function openWin(title, sub, body, actions){
+  el('winTitle').textContent = title;
+  el('winSub').innerHTML = sub || '';
+  el('winBody').innerHTML = body || '';
+  el('winBody').onclick = null;
+  el('winActions').innerHTML = '';
+  (actions || []).forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (a.cls || '');
+    b.textContent = a.label;
+    b.addEventListener('click', () => {
+      el('win').classList.remove('open');
+      if(a.fn) a.fn();
+    });
+    el('winActions').appendChild(b);
+  });
+  el('win').classList.add('open');
+}
+function newWordChips(){
+  if(!state.newWords.length) return '';
+  return '<div class="newWords">' + state.newWords.map(w =>
+    '<span>' + wordText(w) + ' <i>' + (glossOf(w) || '') + '</i></span>').join('') + '</div>';
+}
+function settleHtml(st){
+  return '<div class="settle">' +
+    '<div class="r"><span>本回合伤害</span><b>' + st.dmg + '</b></div>' +
+    '<div class="r"><span>出手次数</span><b>' + st.hits + ' / ' + hitsPerRound() + '</b></div>' +
+    '<div class="r"><span>' + (st.fail ? '词灵剩余血量' : '通关奖励') + '</span><b>' +
+      (st.fail ? Math.max(0, state.enemy.hp) + ' / ' + state.enemy.max : '+' + st.gold + ' 金') + '</b></div>' +
+    '<div class="r"><span>当前金币 / 生命</span><b>' + state.gold + ' 金 · ' + state.hearts + ' 心</b></div>' +
+    '</div>' + newWordChips();
+}
+function showSettle(st){
+  const nxt = ROSTER[state.round - 1];
+  const next = nxt ? '下一场：' + nxt.name + '（' + nxt.hp + ' 血 · 护甲 ' + nxt.armor + '）' : '';
+  openWin(st.fail ? '第 ' + st.round + ' 回合没打穿' : '第 ' + st.round + ' 回合通过',
+    (st.fail ? '扣 1 颗心，还剩 ' + state.hearts + ' 颗。' : '对手被拼碎了。') + (next ? ' ' + next : ''),
+    settleHtml(st),
+    [{label:'继续', cls:'primary', fn: beginRound}]);
+}
+function winRound(){
+  state.phase = 'settle';
+  pushLog('打穿 ' + state.enemy.name + '。');
+  if(state.enemy.boss){ state.over = true; state.won = true; return runWin(); }
+  const gold = 3;
+  state.gold += gold;
+  const st = {dmg: state.battleDmg, hits: state.hits, gold, round: state.round};
+  const relicRound = state.round === 3 || state.round === 6;
+  state.round += 1;
+  if(relicRound) return showRelicPick(st);
+  render();
+  showSettle(st);
+}
+function loseRound(){
+  state.hearts -= 1;
+  state.phase = 'settle';
+  const st = {dmg: state.battleDmg, hits: state.hits, gold: 0, round: state.round, fail: true};
+  pushLog('第 ' + state.round + ' 回合失败，剩余 ' + state.hearts + ' 心。');
+  if(state.hearts <= 0 || state.enemy.boss){
+    state.over = true; state.phase = 'over'; render(); return runOver();
+  }
+  state.round += 1;
+  render();
+  showSettle(st);
+}
+function showRelicPick(st){
+  const pool = RELICS.filter(r => !owned(r.id));
+  shuffle(pool);
+  const picks = pool.slice(0, 3);
+  const body = settleHtml(st) +
+    '<p class="lead" style="margin:14px 0 0">选一件遗物，永久生效：</p>' +
+    '<div class="picks">' + picks.map(r =>
+      '<button class="pick" data-relic="' + r.id + '"><b>' + r.name + '</b><span>' + r.desc + '</span><small>点击选择</small></button>'
+    ).join('') + '</div>';
+  openWin('第 ' + st.round + ' 回合通过 · 遗物三选一', '', body, []);
+  el('winBody').onclick = e => {
+    const b = e.target.closest('[data-relic]');
+    if(!b) return;
+    const r = RELICS.find(x => x.id === b.dataset.relic);
+    if(!r) return;
+    state.relics.push(r.id);
+    pushLog('获得遗物 <b>' + r.name + '</b>：' + r.desc);
+    if(r.id === 'keepStar'){
+      const ch = Object.keys(COUNTS)[rnd(26)];
+      state.hand.push({id: uid++, ch, star: 3});
+    }
+    el('win').classList.remove('open');
+    beginRound();
+  };
+}
+function showHexPick(){
+  const pool = HEXES.filter(h => !owned(h.id));
+  if(!pool.length) return;
+  // 银 / 金 / 彩 加权
+  const weight = {1:6, 2:3, 3:1};
+  const picks = [];
+  const bag = pool.slice();
+  while(picks.length < 3 && bag.length){
+    let total = bag.reduce((a, h) => a + weight[h.tier], 0);
+    let r = Math.random() * total, idx = 0;
+    for(let i = 0; i < bag.length; i++){ r -= weight[bag[i].tier]; if(r <= 0){ idx = i; break; } }
+    picks.push(bag.splice(idx, 1)[0]);
+  }
+  const body = '<p class="lead" style="margin:0 0 12px">第 ' + state.round + ' 回合 · 海克斯强化，选一个本局永久生效：</p>' +
+    '<div class="picks">' + picks.map(h =>
+      '<button class="pick" data-hex="' + h.id + '">' +
+      '<b>' + h.name + ' <span class="hex-tag t' + h.tier + '">' + HEX_TIER[h.tier] + '</span></b>' +
+      '<span>' + h.desc + '</span><small>点击选择</small></button>'
+    ).join('') + '</div>';
+  openWin('海克斯 · 三选一', '', body, []);
+  el('winBody').onclick = e => {
+    const b = e.target.closest('[data-hex]');
+    if(!b) return;
+    const h = HEXES.find(x => x.id === b.dataset.hex);
+    if(!h) return;
+    state.hexes.push(h.id);
+    pushLog('海克斯 <b>' + h.name + '</b>（' + HEX_TIER[h.tier] + '）：' + h.desc);
+    el('win').classList.remove('open');
+    state.freeRolls = owned('freeRoll') ? 1 : 0;
+    state.freeSwaps = owned('wildcard') ? 2 : 0;
+    mergeTray();
+    render();
+  };
+}
+function runWin(){
+  state.phase = 'over';
+  render();
+  openWin('词灵王碎了',
+    '八回合通关：' + (state.totalDmg || 0) + ' 点总伤害，' + CODEX.size + ' 个词入库。',
+    '<div class="settle">' +
+      '<div class="r"><span>剩余生命</span><b>' + '♥'.repeat(Math.max(0, state.hearts)) + '</b></div>' +
+      '<div class="r"><span>获得遗物</span><b>' + state.relics.length + ' 件</b></div>' +
+      '<div class="r"><span>剩余金币</span><b>' + state.gold + '</b></div>' +
+    '</div>' + newWordChips(),
+    [{label:'再来一局', cls:'primary', fn: startRun}]);
+}
+function runOver(){
+  state.phase = 'over';
+  render();
+  openWin('牌局结束',
+    '你走到第 ' + state.round + ' 回合，' + CODEX.size + ' 个词入库。',
+    '<div class="settle">' +
+      '<div class="r"><span>总伤害</span><b>' + (state.totalDmg || 0) + '</b></div>' +
+      '<div class="r"><span>获得遗物</span><b>' + state.relics.length + ' 件</b></div>' +
+    '</div>' + newWordChips(),
+    [{label:'再开一局', cls:'primary', fn: startRun}]);
+}
+/* ========================= 渲染 ========================= */
+function renderSegs(){
+  document.querySelectorAll('.seg').forEach(seg => {
+    const key = seg.dataset.key;
+    seg.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('on', settings[key] === b.dataset.v);
+    });
+  });
+}
+function render(){
+  refreshSyn();
+
+  el('hudGold').textContent = state.gold;
+  el('hudRound').textContent = Math.min(state.round, MAX_ROUND) + ' / ' + MAX_ROUND;
+  el('hudHearts').textContent = '♥'.repeat(Math.max(0, state.hearts)) + '♡'.repeat(Math.max(0, MAX_HEARTS - state.hearts));
+  el('hudSyn').textContent = SYN_KEYS.filter(k => synLv(k) > 0).length;
+  el('hudCodex').textContent = CODEX.size;
+
+  const prep = state.phase === 'prep';
+  const battle = state.phase === 'battle';
+  el('prepPanel').style.display = prep ? '' : 'none';
+  el('battlePanel').style.display = battle ? '' : 'none';
+  el('tabPrep').classList.toggle('on', prep);
+  el('tabBattle').classList.toggle('on', battle);
+  el('phaseTag').textContent = {prep:'备战', battle:'战斗', settle:'结算', over:'结束'}[state.phase] || '';
+
+  const e = state.enemy;
+  if(e){
+    el('enemyCard').classList.toggle('boss', !!e.boss);
+    el('enemySigil').textContent = e.sigil;
+    el('enemyName').textContent = e.name + (e.boss ? ' · Boss' : '');
+    el('enemyTag').textContent = TRAITS[e.trait].label + ' · ' + TRAITS[e.trait].desc;
+    el('enemyArmor').textContent = '护甲 ' + e.armor;
+    const pct = Math.max(0, Math.min(100, e.hp / e.max * 100));
+    el('hpFill').style.width = pct + '%';
+    el('hpText').textContent = Math.max(0, e.hp) + ' / ' + e.max;
+    el('enemyRule').textContent = battle
+      ? hitsPerRound() + ' 次攻击内把血量清空'
+      : '第 ' + Math.min(state.round, MAX_ROUND) + ' 回合对手 · 开战前先看清特性';
+    el('enemyHits').textContent = battle
+      ? '●'.repeat(Math.max(0, hitsPerRound() - state.hits)) + '○'.repeat(Math.min(hitsPerRound(), state.hits))
+      : '';
+  }
+
+  /* 商店 */
+  el('shop').innerHTML = state.shop.map((s, i) => {
+    const cls = 'scard' + (s.sold ? ' sold' : '') + (state.gold < s.cost ? ' poor' : '');
+    return `<button class="${cls}" data-shop="${i}" ${s.sold ? 'disabled' : ''}>
+      <span class="ch">${wordText(s.ch)}</span>
+      <span class="pt">${VAL[s.ch] || 1} 分</span>
+      <span class="price">${s.sold ? '已售' : s.cost + ' 金'}</span>
+    </button>`;
+  }).join('');
+  el('btnReroll').textContent = state.freeRolls > 0 ? '免费刷新 · ' + state.freeRolls : '刷新 2g';
+  el('btnLock').textContent = state.locked ? '已锁定' : '锁定';
+  el('shopNote').innerHTML = '字母区 <b>' + state.hand.length + ' / ' + cap() + '</b> · 商店 ' + shopSlots() +
+    ' 格 · 3 张同字母自动合成金星（面值 ×3）';
+
+  el('schedule').innerHTML = [0, 1, 2].map(k => {
+    const r = state.round + k;
+    if(r > MAX_ROUND) return '<div class="nextbox"><b>—</b>已无后续对手</div>';
+    const x = ROSTER[r - 1];
+    return `<div class="nextbox"><b>${r === MAX_ROUND ? 'Boss · ' : ''}${x.name}</b>${x.hp} 血 · 护甲 ${x.armor}<br>${TRAITS[x.trait].label}</div>`;
+  }).join('');
+
+  /* 拼写台 */
+  const w = currentWord();
+  const valid = w.length >= 3 && DICT.has(w);
+  const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
+  const preview = valid ? damageOf(w, selTiles) : 0;
+  el('slotbar').innerHTML = (state.selected.length
+    ? state.selected.map((id, i) => `<button class="slot" data-ord="${i}" title="点击撤回">${wordText(w[i])}</button>`).join('')
+    : '<span class="empty">点下面的字母，按顺序拼成单词</span>') +
+    (w ? `<div class="meta"><span class="preview ${valid ? '' : 'bad'}">${wordText(w)}</span>` +
+      (valid ? `<span class="arrow">伤害</span><span class="preview">${preview}</span>` : '') + '</div>' : '');
+
+  const glBox = el('glossLine');
+  if(valid){
+    const gate = TRAITS[state.enemy.trait].gate(w);
+    glBox.className = 'glossline on';
+    glBox.innerHTML = `<span class="gw">${wordText(w)}</span><span class="gd">${glossOf(w) || '暂无释义'}</span>` +
+      `<span class="gs">${preview} 伤害</span>` +
+      (gate ? `<span class="gs" style="color:#B2410F">${gate}</span>` : '');
+  } else if(state.last){
+    glBox.className = 'glossline on';
+    glBox.innerHTML = `<span class="tag">刚打出</span><span class="gw">${wordText(state.last.word)}</span>` +
+      `<span class="gd">${glossOf(state.last.word) || '暂无释义'}</span><span class="gs">${state.last.dmg} 伤害</span>`;
+  } else {
+    glBox.className = 'glossline';
+    glBox.innerHTML = '';
+  }
+
+  /* 字母区 */
+  el('hand').innerHTML = state.hand.map(t => {
+    const ord = state.selected.indexOf(t.id);
+    const sel = ord >= 0 ? ' sel' : '';
+    const gold = t.star > 1 ? ' gold' : '';
+    const star = t.star > 1 ? `<span class="st">${t.star >= 9 ? '★★★' : '★'}</span>` : '';
+    return `<button class="ltile${sel}${gold}" data-id="${t.id}" title="${wordText(t.ch)} · ${tileValue(t)} 分">` +
+      (sel ? `<span class="ord">${ord + 1}</span>` : '') + star +
+      `<span class="ch">${wordText(t.ch)}</span><span class="pt">${tileValue(t)}</span></button>`;
+  }).join('');
+  el('handHint').innerHTML = state.hand.length + ' / ' + cap() + ' 张' +
+    (prep ? ' · 同字母 3 张自动合成金星' : ' · 字母不消耗，但同一个词每回合只能打一次');
+
+  /* 战报 */
+  el('battleLog').innerHTML = state.battleLog.length
+    ? state.battleLog.map(p => `<span class="chip"><span class="cw">${wordText(p.word)}<b>-${p.dmg}</b></span>` +
+      `<span class="cg">${glossOf(p.word) || ''}${p.armor ? ' · 护甲挡 ' + p.armor : (p.pierce ? ' · 破甲' : '')}${p.fresh ? ' · 新词 +1金' : ''}</span></span>`).join('')
+    : `<span class="empty">${battle ? '拼出单词点「攻击」，伤害会记在这里。' : '还没开战。'}</span>`;
+
+  /* 右侧战况 */
+  el('bDmg').textContent = state.battleDmg;
+  el('bHits').textContent = battle ? (hitsPerRound() - state.hits) + ' / ' + hitsPerRound() : '—';
+  el('bCombo').textContent = '×' + comboMult().toFixed(1);
+  el('bLast').textContent = state.last ? wordText(state.last.word) + ' ' + state.last.dmg : '—';
+  el('bCodex').textContent = CODEX.size + ' / ' + ALL_WORDS.length;
+
+  const msgHtml = state.msg ? `<div class="msg${state.msgType === 'warn' ? ' warn' : ''}">${state.msg}</div>`
+    : (battle && state.combo >= 2 ? `<div class="msg">连击 ×${comboMult().toFixed(1)}，别断。</div>` : '');
+  el('msg').innerHTML = msgHtml;
+  el('msg2').innerHTML = battle ? msgHtml : (state.shopMsg ? `<div class="msg${state.shopWarn ? ' warn' : ''}">${state.shopMsg}</div>` : '');
+
+  /* 羁绊 */
+  el('syn').innerHTML = SYN_KEYS.map(k => {
+    const v = synCount(k), lv = synLv(k), th = SYN[k].th, mx = th[th.length - 1];
+    const pips = [];
+    for(let i = 0; i < mx; i++){
+      const cls = i < v ? (lv > 0 ? 'act' : 'on') : '';
+      pips.push(`<i class="${cls}"></i>`);
+    }
+    return `<div class="synrow${lv ? ' on' : ''}"><span class="nm">${SYN[k].label}</span>` +
+      `<span class="pips">${pips.join('')}</span>` +
+      `<span class="lv">${v}${lv ? ' · ' + SYN[k].fx[lv - 1] : ''}</span></div>`;
+  }).join('');
+  el('synNote').textContent = '按字母区可拼出的词计算';
+
+  /* 遗物 */
+  el('relics').innerHTML = state.relics.length
+    ? state.relics.map(id => {
+        const r = RELICS.find(x => x.id === id);
+        return `<span class="relic"><b>${r.name}</b><span>${r.desc}</span></span>`;
+      }).join('')
+    : '<span class="empty">第 3、6 回合通关后三选一。</span>';
+  el('hexes').innerHTML = state.hexes.length
+    ? state.hexes.map(id => {
+        const h = HEXES.find(x => x.id === id);
+        return `<span class="relic"><b>${h.name}<span class="hex-tag t${h.tier}">${HEX_TIER[h.tier]}</span></b><span>${h.desc}</span></span>`;
+      }).join('')
+    : '<span class="empty">第 1、4、7 回合各一次海克斯三选一。</span>';
+  el('relicNote').textContent = (state.relics.length + state.hexes.length) + ' 件';
+
+  if(state.city){
+    el('cityName').textContent = state.city.name;
+    el('cityDesc').textContent = state.city.desc;
+  }
+
+  el('poolInfo').textContent = ALL_WORDS.length + ' 词';
+  renderSegs();
+
+  /* 按钮 */
+  el('btnPlay').disabled = state.over || !battle || state.selected.length < 3;
+  el('btnClear').disabled = state.over || !battle || state.selected.length === 0;
+  el('btnSwap').disabled = state.over || !battle || state.selected.length !== 1;
+  el('btnHint').disabled = state.over || !battle;
+  el('btnStart').disabled = state.over || !prep;
+  el('btnReroll').disabled = state.over || !prep;
+  el('btnLock').disabled = state.over || !prep;
+
+  el('log').innerHTML = state.log.map(t => `<div class="li"><i>·</i><div>${t}</div></div>`).join('');
+}
+/* ========================= 事件 ========================= */
+document.addEventListener('click', ev => {
+  const slot = ev.target.closest('.slot[data-ord]');
+  if(slot){
+    const i = Number(slot.dataset.ord);
+    if(i >= 0 && i < state.selected.length){
+      state.selected.splice(i, 1);
+      state.msg = '';
+      render();
+    }
+    return;
+  }
+  const tile = ev.target.closest('.ltile');
+  if(tile){
+    document.querySelectorAll('.ltile.hint').forEach(x => x.classList.remove('hint'));
+    toggleSelect(Number(tile.dataset.id));
+    return;
+  }
+  const card = ev.target.closest('.scard[data-shop]');
+  if(card){ buyTile(Number(card.dataset.shop)); return; }
+  const seg = ev.target.closest('.seg button');
+  if(seg){
+    const key = seg.closest('.seg').dataset.key;
+    if(key === 'tier' && TIERS[seg.dataset.v]){ settings.tier = seg.dataset.v; saveSettings(); startRun(); }
+    else if(key === 'case'){ settings.case = seg.dataset.v; saveSettings(); render(); }
+  }
+});
+
+el('btnPlay').addEventListener('click', attack);
+el('btnClear').addEventListener('click', clearSel);
+el('btnSwap').addEventListener('click', swapOne);
+el('btnHint').addEventListener('click', hint);
+el('btnStart').addEventListener('click', startBattle);
+el('btnReroll').addEventListener('click', reroll);
+el('btnLock').addEventListener('click', () => {
+  if(state.phase !== 'prep') return;
+  state.locked = !state.locked;
+  note(state.locked ? '商店已锁定，下次刷新不变。' : '已解除锁定。');
+});
+el('btnNew').addEventListener('click', () => {
+  if(window.confirm('重开牌局？当前进度会清空（词库记录保留）。')) startRun();
+});
+el('btnRules').addEventListener('click', () => el('modal').classList.add('open'));
+el('btnRules2').addEventListener('click', () => el('modal').classList.add('open'));
+el('btnCloseRules').addEventListener('click', () => el('modal').classList.remove('open'));
+el('btnCloseRules2').addEventListener('click', () => el('modal').classList.remove('open'));
+el('modal').addEventListener('click', ev => { if(ev.target === el('modal')) el('modal').classList.remove('open'); });
+
+document.addEventListener('keydown', ev => {
+  if(ev.key === 'Escape') el('modal').classList.remove('open');
+  else if(ev.key === 'Enter' && state.phase === 'battle' && !el('btnPlay').disabled){
+    ev.preventDefault();
+    attack();
+  }
+  else if(ev.key === 'Backspace' && state.selected.length){
+    ev.preventDefault();
+    state.selected.pop();
+    render();
+  }
+});
+
+startRun();
+</script>
+</body>
+</html>
