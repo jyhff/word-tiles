@@ -1,0 +1,18 @@
+# 环境与工具产物
+.screenshots/
+.trae-html-share-packages/
+.trae/
+node_modules/
+*.log
+
+# 凭据
+.git-token
+.env
+.env.*
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
