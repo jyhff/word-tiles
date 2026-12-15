@@ -1,0 +1,12 @@
+{
+  "miniprogramRoot": "./",
+  "projectname": "word-tiles",
+  "description": "词灵牌局 · 拼词 Roguelike（抖音小程序版，纯离线）",
+  "appid": "tt0000000000000000",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "minified": false,
+    "postcss": true
+  }
+}

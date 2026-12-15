@@ -1,0 +1,379 @@
+<!-- 词灵牌局 · 主页面 -->
+<view class="app" tt:if="{{vm}}">
+
+  <!-- 顶部品牌 + HUD -->
+  <view class="top">
+    <view class="brand">
+      <view class="logo">Aa</view>
+      <view class="brandtxt">
+        <view class="h1">词灵牌局</view>
+        <view class="sub">拼词打词灵 · 8 回合 Roguelike。买字母、升羁绊、拼出单词把对手打碎。</view>
+      </view>
+    </view>
+    <view class="hud">
+      <view class="stat gold">
+        <view class="sv">{{vm.hud.gold}}</view>
+        <view class="sl">金币</view>
+      </view>
+      <view class="stat">
+        <view class="sv">{{vm.hud.round}}</view>
+        <view class="sl">回合</view>
+      </view>
+      <view class="stat hearts">
+        <view class="sv">{{vm.hud.hearts}}</view>
+        <view class="sl">生命</view>
+      </view>
+      <view class="stat">
+        <view class="sv">{{vm.hud.syn}}</view>
+        <view class="sl">激活羁绊</view>
+      </view>
+      <view class="stat">
+        <view class="sv">{{vm.hud.codex}}</view>
+        <view class="sl">已习得词</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 城邦 -->
+  <view class="citybar" tt:if="{{vm.city}}">
+    <text class="ctag">城邦</text>
+    <text class="cname">{{vm.city.name}}</text>
+    <text class="cdesc">{{vm.city.desc}}</text>
+  </view>
+
+  <!-- 牌桌 -->
+  <view class="table">
+
+    <!-- 词灵 -->
+    <view class="zone" tt:if="{{vm.enemy}}">
+      <view class="enemy {{vm.enemy.boss ? 'boss' : ''}}">
+        <view class="sigil">{{vm.enemy.sigil}}</view>
+        <view class="enemy-main">
+          <view class="enemy-hd">
+            <text class="ename">{{vm.enemy.name}}</text>
+            <text class="tagline">{{vm.enemy.tag}}</text>
+            <text class="tagline armor">{{vm.enemy.armor}}</text>
+          </view>
+          <view class="hpbar">
+            <view class="hpfill" style="width:{{vm.enemy.hpPct}}%"></view>
+            <view class="hptext">{{vm.enemy.hpText}}</view>
+          </view>
+          <view class="enemy-foot">
+            <text class="erule">{{vm.enemy.rule}}</text>
+            <text class="hits">{{vm.enemy.hits}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 阶段指示 -->
+    <view class="phasetab">
+      <view class="ptbtn {{vm.isPrep ? 'on' : ''}}">① 备战 · 买字母</view>
+      <view class="ptbtn {{vm.isBattle ? 'on' : ''}}">② 战斗 · 拼词</view>
+    </view>
+
+    <!-- 备战 -->
+    <view tt:if="{{vm.isPrep}}">
+      <view class="zone">
+        <view class="shopbar">
+          <view class="snote">
+            <block tt:for="{{vm.shopNote}}" tt:key="i"><text class="{{item.b ? 'sb' : ''}}">{{item.v}}</text></block>
+          </view>
+          <view class="mini">
+            <view class="btn sm {{vm.btn.reroll ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onReroll">{{vm.rerollLabel}}</view>
+            <view class="btn sm ghost {{vm.btn.lock ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onLock">{{vm.lockLabel}}</view>
+          </view>
+        </view>
+        <view class="shop">
+          <view class="{{item.cls}}" tt:for="{{vm.shop}}" tt:key="i" data-i="{{item.i}}" bindtap="onTapShop">
+            <view class="sch">{{item.ch}}</view>
+            <view class="spt">{{item.pt}}</view>
+            <view class="sprice">{{item.price}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="zone">
+        <view class="zone-hd">赛程 <text class="zhd-em">每回合一只词灵，第 8 回合是 Boss</text></view>
+        <view class="enemy2">
+          <view class="nextbox" tt:for="{{vm.schedule}}" tt:key="i">
+            <view class="nbb">{{item.title}}</view>
+            <view class="nbm">{{item.meta}}</view>
+            <view class="nbt">{{item.trait}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="actions">
+        <view class="btn primary {{vm.btn.start ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onStart">开战</view>
+        <view class="btn ghost" hover-class="btn-hover" bindtap="onNew">重开牌局</view>
+        <view class="btn ghost" hover-class="btn-hover" bindtap="onRules">规则</view>
+      </view>
+      <view class="msgline" tt:if="{{vm.msg2.show}}">
+        <view class="msg {{vm.msg2.warn ? 'warn' : ''}}">
+          <block tt:for="{{vm.msg2.segs}}" tt:key="i"><text class="{{item.b ? 'b' : ''}}">{{item.v}}</text></block>
+        </view>
+      </view>
+    </view>
+
+    <!-- 战斗 -->
+    <view tt:if="{{vm.isBattle}}">
+      <view class="zone">
+        <view class="zone-hd">拼写台 <text class="zhd-em">点字母拼词，点已选格子可撤回</text></view>
+        <view class="slotbar">
+          <text class="empty" tt:if="{{vm.slotEmpty}}">点下面的字母，按顺序拼成单词</text>
+          <view class="slot" tt:for="{{vm.slots}}" tt:key="i" data-ord="{{item.i}}" bindtap="onTapSlot">{{item.ch}}</view>
+          <view class="meta" tt:if="{{vm.hasWord}}">
+            <text class="preview {{vm.wordValid ? '' : 'bad'}}">{{vm.word}}</text>
+            <block tt:if="{{vm.wordValid}}">
+              <text class="arrow">伤害</text>
+              <text class="preview">{{vm.preview}}</text>
+            </block>
+          </view>
+        </view>
+
+        <view class="glossline on" tt:if="{{vm.gloss.on}}">
+          <text class="tag" tt:if="{{vm.gloss.tag}}">{{vm.gloss.tag}}</text>
+          <text class="gw">{{vm.gloss.word}}</text>
+          <text class="gd">{{vm.gloss.text}}</text>
+          <text class="gs">{{vm.gloss.dmg}}</text>
+          <text class="gs warn2" tt:if="{{vm.gloss.gate}}">{{vm.gloss.gate}}</text>
+        </view>
+
+        <view class="actions act-margin">
+          <view class="btn primary {{vm.btn.play ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onPlay">攻击</view>
+          <view class="btn {{vm.btn.clear ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onClear">清空</view>
+          <view class="btn ghost {{vm.btn.swap ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onSwap">换一张</view>
+          <view class="btn ghost {{vm.btn.hint ? 'dis' : ''}}" hover-class="btn-hover" bindtap="onHint">提示</view>
+          <view class="btn ghost" hover-class="btn-hover" bindtap="onRules">规则</view>
+        </view>
+
+        <view class="msgline" tt:if="{{vm.msg.show}}">
+          <view class="msg {{vm.msg.warn ? 'warn' : ''}}">
+            <block tt:for="{{vm.msg.segs}}" tt:key="i"><text class="{{item.b ? 'b' : ''}}">{{item.v}}</text></block>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 字母区 -->
+    <view class="zone">
+      <view class="zone-hd">字母区 <text class="zhd-em">{{vm.handHint}}</text></view>
+      <view class="hand">
+        <view class="{{item.cls}}" tt:for="{{vm.hand}}" tt:key="id" data-id="{{item.id}}" bindtap="onTapTile" hover-class="tile-hover">
+          <text class="ord" tt:if="{{item.sel}}">{{item.ord}}</text>
+          <text class="st" tt:if="{{item.star}}">{{item.star}}</text>
+          <text class="ch">{{item.ch}}</text>
+          <text class="pt">{{item.val}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 战报 -->
+    <view class="zone" style="margin-bottom:0">
+      <view class="zone-hd">战报 <text class="zhd-em">本回合打出的词、伤害与特性判定</text></view>
+      <view class="played">
+        <view class="chip" tt:for="{{vm.battleLog}}" tt:key="i">
+          <view class="cw"><text>{{item.word}}</text><text class="cb">{{item.dmg}}</text></view>
+          <text class="cg">{{item.note}}</text>
+        </view>
+        <text class="empty" tt:if="{{vm.battleLogEmpty}}">{{vm.battleLogEmptyText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 侧栏 -->
+  <view class="side">
+
+    <view class="card">
+      <view class="card-hd"><text>战况</text><text class="hd2">{{vm.phaseTag}}</text></view>
+      <view class="kv"><text>回合伤害</text><text class="kvb">{{vm.side.dmg}}</text></view>
+      <view class="kv"><text>剩余攻击</text><text class="kvb">{{vm.side.hits}}</text></view>
+      <view class="kv"><text>连击倍率</text><text class="kvb">{{vm.side.combo}}</text></view>
+      <view class="kv"><text>上词</text><text class="kvb">{{vm.side.last}}</text></view>
+      <view class="kv"><text>词库进度</text><text class="kvb">{{vm.side.codex}}</text></view>
+      <view tt:if="{{vm.msg2.show}}">
+        <view class="msg {{vm.msg2.warn ? 'warn' : ''}}">
+          <block tt:for="{{vm.msg2.segs}}" tt:key="i"><text class="{{item.b ? 'b' : ''}}">{{item.v}}</text></block>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-hd"><text>词灵羁绊</text><text class="hd2">按字母区可拼出的词计算</text></view>
+      <view class="syn">
+        <view class="synrow {{item.on ? 'on' : ''}}" tt:for="{{vm.syn}}" tt:key="label">
+          <text class="nm">{{item.label}}</text>
+          <view class="pips">
+            <view class="pip {{p.cls}}" tt:for="{{item.pips}}" tt:for-item="p" tt:key="i"></view>
+          </view>
+          <text class="lv">{{item.lvText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-hd"><text>遗物 / 海克斯</text><text class="hd2">{{vm.relicNote}}</text></view>
+      <view class="relics">
+        <view class="relic" tt:for="{{vm.relicList}}" tt:key="name">
+          <text class="rb">{{item.name}}</text>
+          <text class="rs">{{item.desc}}</text>
+        </view>
+        <text class="empty" tt:if="{{!vm.relicList.length}}">第 3、6 回合通关后三选一。</text>
+      </view>
+      <view class="relics hexlist">
+        <view class="relic" tt:for="{{vm.hexList}}" tt:key="name">
+          <view class="rb"><text>{{item.name}}</text><text class="hex-tag t{{item.tier}}">{{item.tierLabel}}</text></view>
+          <text class="rs">{{item.desc}}</text>
+        </view>
+        <text class="empty" tt:if="{{!vm.hexList.length}}">第 1、4、7 回合各一次海克斯三选一。</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-hd"><text>设置</text><text class="hd2">{{vm.poolInfo}}</text></view>
+      <view class="setrow">
+        <text class="lab">难度</text>
+        <view class="seg">
+          <view class="segbtn {{vm.tier == 'starter' ? 'on' : ''}}" data-v="starter" bindtap="onTier">入门</view>
+          <view class="segbtn {{vm.tier == 'core' ? 'on' : ''}}" data-v="core" bindtap="onTier">进阶</view>
+          <view class="segbtn {{vm.tier == 'hard' ? 'on' : ''}}" data-v="hard" bindtap="onTier">挑战</view>
+        </view>
+      </view>
+      <view class="setrow">
+        <text class="lab">大小写</text>
+        <view class="seg">
+          <view class="segbtn {{vm.caseMode == 'upper' ? 'on' : ''}}" data-v="upper" bindtap="onCase">大写</view>
+          <view class="segbtn {{vm.caseMode == 'lower' ? 'on' : ''}}" data-v="lower" bindtap="onCase">小写</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-hd"><text>日志</text></view>
+      <scroll-view scroll-y class="log">
+        <view class="li" tt:for="{{vm.log}}" tt:key="i">
+          <text class="lii">·</text>
+          <view class="lid"><block tt:for="{{item.segs}}" tt:for-item="sg" tt:key="i"><text class="{{sg.b ? 'b' : ''}}">{{sg.v}}</text></block></view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>
+
+<!-- 规则弹窗 -->
+<view class="modal" tt:if="{{vm.modal.open && vm.modal.rules}}" catchtouchmove="noop" bindtap="onCloseRules">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-x" bindtap="onCloseRules">×</text>
+    </view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="h2">词灵牌局 · 规则</view>
+      <view class="lead">拼词对抗词灵：8 个回合，每回合先买字母备战，再拼 3 个词把它打碎。词灵打不死你，但会吃掉你一颗心。</view>
+
+      <view class="h3">1. 一局的结构</view>
+      <view class="p">一局 = 8 个回合，第 8 回合是 Boss。每回合分两步：<text class="b">备战</text>（花金币买字母、调整手牌）→ <text class="b">战斗</text>（对着一只词灵拼词）。</view>
+      <view class="p">每回合有 <text class="b">4 次攻击机会</text>。4 次之内把词灵血量打到 0 就算过关；没打完就失败，扣 1 颗心，直接进入下一回合。3 颗心用完即牌局结束，输给 Boss 也会直接结束。</view>
+      <view class="p">过关奖励：金币 +3，并在第 3、6 回合通关后三选一拿遗物。</view>
+
+      <view class="h3">2. 备战：商店与三合升星</view>
+      <view class="p">商店每次刷新 5 张字母，价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区上限 10 张，买满了要先拼词腾位置。</view>
+      <view class="p"><text class="b">三合升星</text>：字母区里凑齐 3 张相同字母，自动合成 1 张<text class="b">金星</text>字母，它算 3 张牌、面值 ×3（比如金星 E 是 3 分，金星 Q 是 30 分），拼词时仍只当 1 个字母用。这是打高伤害的主要手段。</view>
+      <view class="p">每回合开始自动 +5 金，另有存款利息：每 10 金 +1，最多 +3。</view>
+
+      <view class="h3">3. 战斗：伤害怎么算</view>
+      <view class="p">拼出合法单词（≥3 字母）并点「攻击」，造成的伤害 =</view>
+      <view class="pre">
+        <view class="preline">伤害 = (字母面值之和 + (长度-3)×3 + 长词加成) × 连击倍率 × 羁绊加成</view>
+        <view class="preline">连击倍率 = min(2.2, 1 + 0.1 × 本次连击数)      // 本回合内连续拼对才涨，拼错/换牌清零</view>
+        <view class="preline">实际扣血 = max(1, 伤害 - 护甲)                  // 稀有字母羁绊可破甲</view>
+      </view>
+      <view class="p"><text class="b">字母不会被消耗</text>，打出的词只受「每回合同一个词只能打一次」限制——所以字母区就是你的部队，买字母是在提升部队质量。金币除了买字母，还可以花 1 金换掉一张不想要的字母（拼不出词时免费）。</view>
+      <view class="p">词灵有 <text class="b">护甲</text>，每击先扣护甲值再扣血。词灵还有一条 <text class="b">特性</text>，比如只吃 6 字母以上的长词、免疫含 e 的词、只有包含稀有大写字母（J Q X Z）的词才能破甲。战斗中点「规则」可以随时看。</view>
+
+      <view class="h3">4. 词灵羁绊（按单词的词性算）</view>
+      <view class="tbl">
+        <view class="tr th">
+          <text class="td">羁绊</text><text class="td">2 张</text><text class="td">4 张</text><text class="td">6 张</text>
+        </view>
+        <view class="tr"><text class="td">名词 n.</text><text class="td">伤害 +15%</text><text class="td">+30%</text><text class="td">+50%</text></view>
+        <view class="tr"><text class="td">动词 v.</text><text class="td">连击步进 +0.1</text><text class="td">+0.2</text><text class="td">+0.35</text></view>
+        <view class="tr"><text class="td">形容词 a.</text><text class="td">每回合首个词 +1 金</text><text class="td">提示多给 1 个词</text><text class="td">商店 -1 金</text></view>
+        <view class="tr"><text class="td">长词 ≥7</text><text class="td">伤害 +8 固定</text><text class="td">+18 固定</text><text class="td">—</text></view>
+        <view class="tr"><text class="td">稀有 JQ XZ</text><text class="td">无视护甲</text><text class="td">伤害 ×1.5</text><text class="td">—</text></view>
+      </view>
+      <view class="p">羁绊数字 = 字母区里<text class="b">能拼出该词性单词的字母数量</text>。你拼出一个名词，就有一张名词牌；拼出一个 7 字母的长词，就往长词羁绊里塞一张。所以想吃什么羁绊，就多拼那类词。</view>
+
+      <view class="h3">5. 遗物</view>
+      <view class="p">通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店半价、字母区 +2、利息上限 +2、免费刷新、保留金星等。</view>
+
+      <view class="h3">6. 城邦（每局随机）</view>
+      <view class="p">开局随机抽一个城邦，整局生效，同样的打法在不同城邦里收益完全不同：</view>
+      <view class="tbl">
+        <view class="tr th"><text class="td w2">城邦</text><text class="td">效果</text></view>
+        <view class="tr"><text class="td w2">词灵市集</text><text class="td">开局 +5 金，每回合收入 +1 金</text></view>
+        <view class="tr"><text class="td w2">字母熔炉</text><text class="td">商店所有字母 -1 金，但词灵血量 +10%</text></view>
+        <view class="tr"><text class="td w2">风暴竞技场</text><text class="td">每回合攻击次数 +1，但词灵血量 +25%</text></view>
+        <view class="tr"><text class="td w2">学者回廊</text><text class="td">学会一个新词 +4 金，但词灵血量 +10%</text></view>
+        <view class="tr"><text class="td w2">长词荒野</text><text class="td">6 字母以上的词伤害 +30%</text></view>
+        <view class="tr"><text class="td w2">词灵巢穴</text><text class="td">每回合开始随机送 1 张字母</text></view>
+        <view class="tr"><text class="td w2">静默之湖</text><text class="td">连击上限 3.0，连击步进 +0.05</text></view>
+      </view>
+
+      <view class="h3">7. 海克斯（第 1、4、7 回合）</view>
+      <view class="p">开局、第 4 回合、第 7 回合各来一次三选一，分银 / 金 / 彩三档，越稀有效果越夸张：银＝点金手（每回合 +3 金）、先手（首词 ×2）、万能 E；金＝锋刃（每击 +6 真实伤害）、星辉（金星面值 +5）、备席（字母区 +2）；彩＝词力共鸣（全词 +25%）、破甲（无视 3 护甲）、狂风（攻击次数 +1）。</view>
+
+      <view class="h3">8. 词库</view>
+      <view class="p">内置 2084 个 3–8 字母常用词，<text class="b">任何词都能打</text>，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</view>
+      <view class="tbl">
+        <view class="tr th"><text class="td">难度</text><text class="td">字母区上限</text><text class="td">商店格数</text><text class="td">词灵血量</text></view>
+        <view class="tr"><text class="td">入门</text><text class="td">14</text><text class="td">5</text><text class="td">×0.85</text></view>
+        <view class="tr"><text class="td">进阶</text><text class="td">12</text><text class="td">5</text><text class="td">×1.00</text></view>
+        <view class="tr"><text class="td">挑战</text><text class="td">12</text><text class="td">4</text><text class="td">×1.15</text></view>
+      </view>
+
+      <view class="sheet-foot">
+        <view class="btn primary" hover-class="btn-hover" bindtap="onCloseRules">开始牌局</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- 结算 / 遗物 / 海克斯弹窗 -->
+<view class="win" tt:if="{{vm.modal.open && !vm.modal.rules}}" catchtouchmove="noop">
+  <view class="win-scroll">
+    <view class="win-card">
+      <view class="win-h2">{{vm.modal.title}}</view>
+      <view class="win-p" tt:if="{{vm.modal.sub}}">{{vm.modal.sub}}</view>
+
+      <view class="settle" tt:if="{{vm.modal.rows.length}}">
+        <view class="r" tt:for="{{vm.modal.rows}}" tt:key="k">
+          <text>{{item.k}}</text><text class="rb">{{item.v}}</text>
+        </view>
+      </view>
+
+      <view class="newWords" tt:if="{{vm.modal.newWords.length}}">
+        <view class="nw" tt:for="{{vm.modal.newWords}}" tt:key="w">
+          <text>{{item.w}}</text><text class="nwg">{{item.g}}</text>
+        </view>
+      </view>
+
+      <view class="lead2" tt:if="{{vm.modal.lead}}">{{vm.modal.lead}}</view>
+
+      <view class="picks" tt:if="{{vm.modal.picks.length}}">
+        <view class="pick" tt:for="{{vm.modal.picks}}" tt:key="id" data-id="{{item.id}}" data-kind="{{item.kind}}" bindtap="onPick" hover-class="pick-hover">
+          <view class="pb">
+            <text>{{item.name}}</text>
+            <text class="hex-tag t{{item.tier}}" tt:if="{{item.tierLabel}}">{{item.tierLabel}}</text>
+          </view>
+          <view class="ps">{{item.desc}}</view>
+          <view class="pss">点击选择</view>
+        </view>
+      </view>
+
+      <view class="win-actions" tt:if="{{vm.modal.actions.length}}">
+        <view class="btn {{item.primary ? 'primary' : ''}}" tt:for="{{vm.modal.actions}}" tt:key="id" data-id="{{item.id}}" bindtap="onModalAction" hover-class="btn-hover">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+</view>

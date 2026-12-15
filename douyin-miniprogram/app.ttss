@@ -1,0 +1,11 @@
+/* 全局基础样式：具体页面样式在 pages/index/index.ttss */
+page {
+  background: #F3F3F7;
+  color: #17171C;
+}
+
+view,
+text,
+scroll-view {
+  box-sizing: border-box;
+}
