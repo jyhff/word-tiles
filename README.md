@@ -61,11 +61,38 @@ python3 -m http.server 8000
 - 快捷键：`Enter` 攻击，`Backspace` 撤回一张字母，`Esc` 关闭规则弹窗。
 - 设置（难度、大小写）与词库进度存在 `localStorage`：`wordTilesSettings`、`wordSpiritCodex`。
 
+## 抖音小程序版
+
+`douyin-miniprogram/` 是与网页版玩法完全一致的抖音小程序工程（原生 `.ttml` / `.ttss`，无第三方依赖，整包约 185KB）。
+
+```
+douyin-miniprogram/
+├── app.json / app.js / app.ttss      # 全局配置与基础样式
+├── project.config.json               # 抖音开发者工具工程配置（appid 为占位，需替换）
+├── pages/index/
+│   ├── index.ttml                    # 页面模板（数据驱动渲染）
+│   ├── index.ttss                    # 移动端布局样式（rpx）
+│   ├── index.js                      # 视图模型 + 事件绑定
+│   └── index.json
+└── utils/
+    ├── engine.js                     # 游戏引擎（商店/三合/羁绊/词灵/遗物/城邦/海克斯/结算）
+    └── words.js                      # 2084 词 + 中文释义（由网页版导出）
+```
+
+运行方式：
+
+1. 打开「抖音开发者工具」→ 导入项目 → 选择 `douyin-miniprogram/` 目录；
+2. 把 `project.config.json` 里的 `appid` 换成自己小程序的 AppID（没有就先用测试号）；
+3. 编译预览即可，无需配置服务器域名（纯本地逻辑，进度存在 `tt.setStorageSync`）。
+
+与网页版的差异：布局改成单列移动端（顶部 HUD → 词灵 → 备战/战斗 → 字母区 → 战报 → 侧栏卡片），结算与三选一改为原生弹窗，规则为页内滚动弹层；词库进度与设置键名沿用 `wordTilesSettings`、`wordSpiritCodex`。
+
 ## 项目结构
 
 ```
-word-tiles.html   # 全部代码：词库、样式、引擎、渲染，单文件
-word-tiles.zip    # 上面文件的压缩包，便于下载分发
+word-tiles.html       # 网页版：全部代码（词库、样式、引擎、渲染），单文件
+word-tiles.zip        # 网页版的压缩包，便于下载分发
+douyin-miniprogram/   # 抖音小程序版工程
 ```
 
 ## 说明

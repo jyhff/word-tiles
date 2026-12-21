@@ -1,0 +1,11 @@
+{
+  "appid": "tt0000000000000000",
+  "projectname": "word-tiles",
+  "description": "词灵牌局 · 拼词 Roguelike",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": false
+  }
+}

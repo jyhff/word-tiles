@@ -3105,7 +3105,8 @@ function swapOne(){
   if(state.over || state.phase !== 'battle') return;
   if(state.selected.length !== 1){ note('选中 1 张字母再换。', true); return; }
   const freeUse = state.freeSwaps > 0;
-  const rescue = !formableWords(state.hand).filter(w => state.usedWords.indexOf(w) < 0).length;
+  const gate = TRAITS[state.enemy.trait].gate;
+  const rescue = !formableWords(state.hand).filter(w => state.usedWords.indexOf(w) < 0 && !gate(w)).length;
   if(!freeUse && !rescue && state.gold < 1){ note('换字母要 1 金。', true); return; }
   const id = state.selected[0];
   const i = state.hand.findIndex(t => t.id === id);

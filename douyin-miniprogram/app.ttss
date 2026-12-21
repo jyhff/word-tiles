@@ -1,0 +1,10 @@
+page {
+  background: #F3F3F7;
+  color: #17171C;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.45;
+}
+view, text, scroll-view, button {
+  box-sizing: border-box;
+}
