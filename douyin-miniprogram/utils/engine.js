@@ -9,7 +9,59 @@ GLOSS_RAW.trim().split('\n').forEach(line => {
   const i = line.indexOf('\t');
   if (i > 0) GLOSS[line.slice(0, i)] = line.slice(i + 1);
 });
-function glossOf(w){ return GLOSS[w] || ''; }
+function glossOf(w){ if(GLOSS[w]) return GLOSS[w]; const b = INFLECT[w]; return b && GLOSS[b] ? GLOSS[b] + '（变形）' : ''; }
+/* 词形变化：复数/过去式/进行时/比较级/副词等变形也可打，释义继承原词 */
+const INFLECT = {};
+(function(){
+  const irregular = {go:1, child:1, man:1, woman:1, foot:1, tooth:1, sheep:1, fish:1, mouse:1, person:1, life:1, knife:1, wife:1, wolf:1, leaf:1};
+  const add = (f, b) => { if(f.length >= 3 && f.length <= 9 && !DICT.has(f) && !INFLECT[f]) INFLECT[f] = b; };
+  for(const b of ALL_WORDS){
+    if(irregular[b]) continue;
+    const m = /^([a-z\/]+)\./.exec(GLOSS[b] || '');
+    const ps = m ? m[1].split('/') : [];
+    const isN = ps.indexOf('n') >= 0;
+    const isV = ps.some(p => p.charAt(0) === 'v');
+    const isA = ps.indexOf('a') >= 0;
+    const yStem = /[^aeiou]y$/.test(b) ? b.slice(0, -1) : null;
+    const dbl = /[^aeiou][aeiou][^aeiouwxy]$/.test(b) ? b + b[b.length - 1] : null;
+    if(isN || isV){
+      add(b + 's', b);
+      if(/(s|x|z|ch|sh)$/.test(b)) add(b + 'es', b);
+      if(yStem) add(yStem + 'ies', b);
+    }
+    if(isV){
+      if(yStem) add(yStem + 'ied', b);
+      add(b + 'ed', b); add(b + 'ing', b); add(b + 'er', b);
+      if(/e$/.test(b)){ add(b + 'd', b); add(b.slice(0, -1) + 'ing', b); }
+      if(dbl){ add(dbl + 'ed', b); add(dbl + 'ing', b); }
+    }
+    if(isA){
+      add(b + 'er', b); add(b + 'est', b); add(b + 'ly', b);
+      if(yStem){ add(yStem + 'ier', b); add(yStem + 'iest', b); add(yStem + 'ily', b); }
+      if(/e$/.test(b)){ add(b + 'r', b); add(b + 'st', b); }
+      if(dbl){ add(dbl + 'er', b); add(dbl + 'est', b); }
+    }
+  }
+})();
+const FORM_WORDS = ALL_WORDS.concat(Object.keys(INFLECT));
+function baseForm(w){ return DICT.has(w) ? w : (INFLECT[w] || null); }
+function isWord(w){ return !!baseForm(w); }
+function nearWord(w){
+  for(const c of ALL_WORDS){
+    if(Math.abs(c.length - w.length) > 1) continue;
+    let i = 0, j = 0, diff = 0;
+    while(i < w.length && j < c.length){
+      if(w[i] === c[j]){ i++; j++; }
+      else if(++diff > 1) break;
+      else if(w.length > c.length) i++;
+      else if(c.length > w.length) j++;
+      else { i++; j++; }
+    }
+    if(diff + (w.length - i) + (c.length - j) <= 1) return c;
+  }
+  return null;
+}
+
 
 const VAL = {a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
 const COUNTS = {a:9,b:2,c:2,d:4,e:12,f:2,g:3,h:2,i:9,j:1,k:1,l:4,m:2,n:6,o:8,p:2,q:1,r:6,s:4,t:6,u:4,v:2,w:2,x:1,y:2,z:1};
@@ -81,7 +133,7 @@ function formableWords(tiles){
   const sig = tiles.map(t => t.ch).join('|');
   if(tiles === state.hand && sig === _fSig) return _fList;
   const out = [];
-  for(const w of ALL_WORDS){
+  for(const w of FORM_WORDS){
     if(w.length <= tiles.length && canForm(tiles, w)) out.push(w);
   }
   if(tiles === state.hand){ _fSig = sig; _fList = out; }
@@ -112,10 +164,10 @@ function tagsOf(w){
 }
 
 const SYN = {
-  n:{label:'名词', th:[2,4,6], fx:['伤害 +15%','伤害 +30%','伤害 +50%']},
-  v:{label:'动词', th:[2,4,6], fx:['连击步进 +0.10','连击步进 +0.20','连击步进 +0.35']},
-  a:{label:'形容词', th:[2,4,6], fx:['每回合首词 +1 金','提示多给 1 个词','商店字母 -1 金']},
-  l:{label:'长词 ≥7', th:[2,4], fx:['伤害 +8','伤害 +18']},
+  n:{label:'名词', th:[10,25,50], fx:['伤害 +15%','伤害 +30%','伤害 +50%']},
+  v:{label:'动词', th:[2,5,10], fx:['连击步进 +0.10','连击步进 +0.20','连击步进 +0.35']},
+  a:{label:'形容词', th:[2,5,10], fx:['每回合首词 +1 金','提示多给 1 个词','商店字母 -1 金']},
+  l:{label:'长词 ≥7', th:[1,4], fx:['伤害 +8','伤害 +18']},
   r:{label:'稀有 JQ XZ', th:[2,3], fx:['无视护甲','伤害 ×1.5']}
 };
 const SYN_KEYS = ['n','v','a','l','r'];
@@ -145,7 +197,7 @@ const ROSTER = [
   {name:'词灵·幽影', sigil:'影', hp:340, armor:5, trait:'long6'},
   {name:'词灵王',   sigil:'王', hp:420, armor:8, trait:'rareArmor', boss:true}
 ];
-const TIER_HP = {starter:0.85, core:1, hard:1.15};
+const TIER_HP = {starter:0.95, core:1, hard:1.15};
 
 /* ---------- 遗物 ---------- */
 const RELICS = [
@@ -197,7 +249,7 @@ const CODEX = (() => {
   try{
     const raw = storeGet('wordSpiritCodex');
     const arr = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
-    if(Array.isArray(arr)) arr.forEach(w => DICT.has(w) && s.add(w));
+    if(Array.isArray(arr)) arr.forEach(w => { const b = baseForm(w); if(b) s.add(b); });
   }catch(e){}
   return s;
 })();
@@ -209,7 +261,7 @@ const state = {
   hand:[], shop:[], locked:false, freeRolls:0, freeSwaps:0,
   enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[], usedWords:[],
   selected:[], relics:[], hexes:[], city:null, last:null, over:false, won:false,
-  msg:'', msgType:'', shopMsg:'', shopWarn:false, newWords:[], hintIdx:0, hintIds:[],
+  msg:'', msgType:'', shopMsg:'', shopWarn:false, newWords:[], hintIdx:0, hintUsed:0, hintIds:[],
   modal:null, log:[], totalDmg:0, syn:null
 };
 
@@ -224,7 +276,7 @@ function hasRelic(id){ return state.relics.indexOf(id) >= 0; }
 function cap(){ return tierCfg().hand + (owned('moreHand') ? 2 : 0); }
 function hitsPerRound(){ return 4 + (owned('fourth') ? 1 : 0) + (cityFx().hits || 0); }
 function shopSlots(){ return tierCfg().slots; }
-function interestCap(){ return 3 + (hasRelic('interest') ? 2 : 0); }
+function interestCap(){ return 2 + (hasRelic('interest') ? 2 : 0); }
 function shopPrice(ch){
   let p = priceOf(ch) - (hasRelic('halfShop') ? 1 : 0) - (cityFx().shopMinus || 0);
   if(synLv('a') >= 3) p -= 1;
@@ -233,21 +285,16 @@ function shopPrice(ch){
 
 /* ---------- 羁绊统计 ---------- */
 function synTable(tiles){
+  // 名词/动词/形容词/长词：按字母区能拼出的该类词数量计；
+  // 稀有：按字母区里 J Q X Z 字母的张数计。
   const ts = tiles || state.hand;
-  const words = formableWords(ts);
-  const marks = {n:new Set(), v:new Set(), a:new Set(), l:new Set(), r:new Set()};
-  for(const w of words){
-    const tags = tagsOf(w);
-    if(!tags.length) continue;
-    const used = new Set();
-    for(const c of w){
-      const t = ts.find(x => x.ch === c && !used.has(x.id));
-      if(t) used.add(t.id);
+  const out = {n:0, v:0, a:0, l:0, r:0};
+  for(const w of formableWords(ts)){
+    for(const tag of tagsOf(w)){
+      if(tag !== 'r' && out[tag] != null) out[tag]++;
     }
-    tags.forEach(tag => { if(marks[tag]) used.forEach(id => marks[tag].add(id)); });
   }
-  const out = {};
-  SYN_KEYS.forEach(k => out[k] = marks[k].size);
+  out.r = ts.filter(t => 'jqxz'.indexOf(t.ch) >= 0).length;
   return out;
 }
 function refreshSyn(){ state.syn = synTable(state.hand); return state.syn; }
@@ -338,7 +385,7 @@ function buyTile(i){
   if(state.phase !== 'prep' || state.over) return;
   const s = state.shop[i];
   if(!s || s.sold) return;
-  if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张），先拼词腾位置。', true); return; }
+  if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张）。点选 1 张不想要的字母，点「换一张」换掉它，或等三合升星腾位置。', true); return; }
   if(state.gold < s.cost){ note('金币不够，「' + wordText(s.ch) + '」要 ' + s.cost + ' 金。', true); return; }
   state.gold -= s.cost;
   s.sold = true;
@@ -367,18 +414,37 @@ function usedTiles(word, tiles){
 }
 function comboStep(){ return 0.10 + (cityFx().comboStep || 0) + [0, 0.10, 0.20, 0.35][synLv('v')]; }
 function comboMult(){ return Math.min(2.2 + (cityFx().comboCap || 0), 1 + comboStep() * state.combo); }
-function damageOf(w, tiles){
-  if(!w || !DICT.has(w)) return 0;
+function damageParts(w, tiles){
+  if(!w || !isWord(w)) return null;
   const u = usedTiles(w, tiles);
   const sum = u ? u.reduce((a, t) => a + tileValue(t), 0) : letterSum(w);
+  const lenBonus = Math.max(0, w.length - 3) * 3;
   const flat = synLv('l') >= 2 ? 18 : synLv('l') >= 1 ? 8 : 0;
-  const base = sum + Math.max(0, w.length - 3) * 3 + flat;
-  let mult = comboMult() * (1 + [0, 0.15, 0.30, 0.50][synLv('n')]);
-  if(synLv('r') >= 2) mult *= 1.5;
-  if(owned('firstDouble') && state.hits === 0) mult *= 2;
-  if(cityFx().longMul && w.length >= 6) mult *= 1 + cityFx().longMul;
-  if(owned('pct')) mult *= 1.25;
-  return Math.max(1, Math.round(base * mult));
+  const base = sum + lenBonus + flat;
+  const mults = [];
+  const addMult = (label, v) => { if(v > 1) mults.push({label, v}); };
+  addMult('连击', comboMult());
+  addMult('名词羁绊', 1 + [0, 0.15, 0.30, 0.50][synLv('n')]);
+  if(synLv('r') >= 2) addMult('稀有羁绊', 1.5);
+  if(owned('firstDouble') && state.hits === 0) addMult('首击双倍', 2);
+  if(cityFx().longMul && w.length >= 6) addMult('长词城邦', 1 + cityFx().longMul);
+  if(owned('pct')) addMult('词力共鸣', 1.25);
+  const mult = mults.reduce((a, m) => a * m.v, 1);
+  return {sum, lenBonus, flat, base, mults, total: Math.max(1, Math.round(base * mult))};
+}
+function damageOf(w, tiles){
+  const p = damageParts(w, tiles);
+  return p ? p.total : 0;
+}
+function damageText(w, tiles){
+  const p = damageParts(w, tiles);
+  if(!p) return '';
+  let s = '面值 ' + p.sum;
+  if(p.lenBonus) s += ' + 长度 ' + p.lenBonus;
+  if(p.flat) s += ' + 长词羁绊 ' + p.flat;
+  s += ' = ' + p.base;
+  for(const m of p.mults) s += ' ×' + m.label + ' ' + m.v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return s + ' → ' + p.total;
 }
 
 /* ========================= 结算弹窗数据 ========================= */
@@ -397,7 +463,7 @@ function settleRows(st){
 }
 function makeSettleModal(st){
   const nxt = ROSTER[state.round - 1];
-  const next = nxt ? '下一场：' + nxt.name + '（' + nxt.hp + ' 血 · 护甲 ' + nxt.armor + '）' : '';
+  const next = nxt ? '下一场：' + nxt.name + '（' + makeEnemy(state.round).hp + ' 血 · 护甲 ' + nxt.armor + '）' : '';
   return {
     title: st.fail ? '第 ' + st.round + ' 回合没打穿' : '第 ' + st.round + ' 回合通过',
     sub: (st.fail ? '扣 1 颗心，还剩 ' + state.hearts + ' 颗。' : '对手被拼碎了。') + (next ? ' ' + next : ''),
@@ -453,7 +519,7 @@ function startRun(){
   state.over = false; state.won = false; state.battleLog = []; state.log = [];
   state.msg = ''; state.msgType = ''; state.shopMsg = ''; state.shopWarn = false;
   state.hintIdx = 0; state.hintIds = []; state.last = null; state.newWords = []; state.combo = 0; state.hits = 0;
-  state.usedWords = []; state.totalDmg = 0; state.modal = null;
+  state.usedWords = []; state.totalDmg = 0; state.hintUsed = 0; state.modal = null;
   state.city = CITIES[rnd(CITIES.length)];
   state.gold += cityFx().gold || 0;
   const start = Math.max(7, tierCfg().hand - 4);
@@ -476,12 +542,13 @@ function beginRound(){
   state.enemy = makeEnemy(state.round);
   state.freeRolls = owned('freeRoll') ? 1 : 0;
   state.freeSwaps = owned('wildcard') ? 2 : 0;
+  state.hintUsed = 0;
 
-  const inc = 5 + (cityFx().income || 0) + Math.min(interestCap(), Math.floor(state.gold / 10)) + (owned('golden') ? 3 : 0);
+  const inc = 4 + (cityFx().income || 0) + Math.min(interestCap(), Math.floor(state.gold / 10)) + (owned('golden') ? 3 : 0);
   state.gold += inc;
 
-  if(owned('wildE')) state.hand.push({id: uid++, ch:'e', star:1});
-  for(let i = 0; i < (cityFx().freeTile || 0); i++) state.hand.push(randomTile());
+  if(owned('wildE')) grantTile({id: uid++, ch:'e', star:1});
+  for(let i = 0; i < (cityFx().freeTile || 0); i++) grantTile(randomTile());
   while(state.hand.length < 3) state.hand.push(randomTile());
   mergeTray();
   rollShop(false);
@@ -511,9 +578,12 @@ function currentWord(){
     .filter(Boolean).map(t => t.ch).join('');
 }
 function toggleSelect(id){
-  if(state.over || state.phase !== 'battle') return;
+  if(state.over || (state.phase !== 'battle' && state.phase !== 'prep')) return;
   const i = state.selected.indexOf(id);
-  if(i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
+  if(state.phase === 'prep'){
+    // 备战阶段单选：选中的字母用于「换一张」
+    state.selected = i >= 0 ? [] : [id];
+  } else if(i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
   state.msg = ''; state.hintIdx = 0; state.hintIds = [];
   emit();
 }
@@ -537,14 +607,15 @@ function attack(){
   if(state.over || state.phase !== 'battle') return;
   const w = currentWord();
   if(w.length < 3){ note('至少拼 3 个字母。', true); return; }
-  if(!DICT.has(w)){ note('「' + wordText(w) + '」不在词库，换个拼法。', true); breakCombo(); emit(); return; }
+  if(!isWord(w)){ const near = nearWord(w); note('「' + wordText(w) + '」不在词库' + (near ? '，试试「' + wordText(near) + '」？' : '，换个拼法。'), true); breakCombo(); emit(); return; }
   if(state.usedWords.indexOf(w) >= 0){ note('「' + wordText(w) + '」本回合已经打过了，换个词。', true); return; }
   const gate = TRAITS[state.enemy.trait].gate(w);
   if(gate){ note(gate, true); breakCombo(); emit(); return; }
 
   let fresh = false;
-  if(!CODEX.has(w)){
-    CODEX.add(w); saveCodex();
+  const base = baseForm(w);
+  if(base && !CODEX.has(base)){
+    CODEX.add(base); saveCodex();
     const bonus = cityFx().codexGold || 1;
     state.gold += bonus; state.newWords.push(w); fresh = true;
     pushLog('学会新词 ' + wordText(w) + '（+' + bonus + ' 金）');
@@ -552,7 +623,7 @@ function attack(){
 
   const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
   const dmg = damageOf(w, selTiles);
-  const pierce = synLv('r') >= 1 || owned('pierce') ||
+  const pierce = synLv('r') >= 1 ||
     (state.enemy.trait === 'rareArmor' && /[jqxz]/.test(w));
   const armor = Math.max(0, state.enemy.armor - (owned('pierce') ? 3 : 0));
   const eff = pierce ? 0 : armor;
@@ -591,8 +662,31 @@ function checkStuck(){
   loseRound();
 }
 
+function grantTile(t){
+  // 赠送字母不超上限：满格时按出售价折算成金币
+  if(state.hand.length < cap()){ state.hand.push(t); return true; }
+  const g = sellPrice(t);
+  state.gold += g;
+  pushLog('字母区已满，赠送的字母折算成 ' + g + ' 金。');
+  return false;
+}
+function sellPrice(t){ return (t.star || 1) >= 9 ? 6 : (t.star || 1) > 1 ? 3 : 1; }
+function sellOne(){
+  if(state.over || state.phase !== 'prep') return;
+  if(state.selected.length !== 1){ note('选中 1 张字母再出售。', true); return; }
+  if(state.hand.length <= 3){ note('字母太少，不能再卖了。', true); return; }
+  const i = state.hand.findIndex(t => t.id === state.selected[0]);
+  if(i < 0) return;
+  const t = state.hand[i];
+  const price = sellPrice(t);
+  state.hand.splice(i, 1);
+  state.gold += price;
+  state.selected = [];
+  refreshSyn();
+  note('卖掉 ' + wordText(t.ch) + '，+' + price + ' 金。');
+}
 function swapOne(){
-  if(state.over || state.phase !== 'battle') return;
+  if(state.over || (state.phase !== 'battle' && state.phase !== 'prep')) return;
   if(state.selected.length !== 1){ note('选中 1 张字母再换。', true); return; }
   const freeUse = state.freeSwaps > 0;
   const gate = TRAITS[state.enemy.trait].gate;
@@ -618,6 +712,9 @@ function hint(){
     .map(w => ({w, dmg: damageOf(w)}))
     .sort((a, b) => b.dmg - a.dmg || b.w.length - a.w.length || (a.w < b.w ? -1 : 1));
   if(!list.length){ note('这手字母拼不出能打它的词，换几张试试。', true); return; }
+  if(state.hintUsed > 0 && state.gold < 2){ note('本回合免费提示已用完，再提示要 2 金，金币不够。', true); return; }
+  if(state.hintUsed > 0) state.gold -= 2;
+  state.hintUsed++;
   const extra = Math.min(synLv('a') >= 2 ? 2 : 1, list.length);
   const start = state.hintIdx % list.length;
   const shown = [];
@@ -668,7 +765,7 @@ function runWin(){
     sub: '八回合通关：' + (state.totalDmg || 0) + ' 点总伤害，' + CODEX.size + ' 个词入库。',
     settle: [
       {label:'剩余生命', value: '♥'.repeat(Math.max(0, state.hearts))},
-      {label:'获得遗物', value: state.relics.length + ' 件'},
+      {label:'遗物 / 海克斯', value: state.relics.length + ' 件 / ' + state.hexes.length + ' 件'},
       {label:'剩余金币', value: String(state.gold)}
     ],
     newWords: newWordVm(),
@@ -685,7 +782,7 @@ function runOver(){
     sub: '你走到第 ' + state.round + ' 回合，' + CODEX.size + ' 个词入库。',
     settle: [
       {label:'总伤害', value: String(state.totalDmg || 0)},
-      {label:'获得遗物', value: state.relics.length + ' 件'}
+      {label:'遗物 / 海克斯', value: state.relics.length + ' 件 / ' + state.hexes.length + ' 件'}
     ],
     newWords: newWordVm(),
     lead: '',
@@ -713,7 +810,7 @@ function pick(kind, id){
     pushLog('获得遗物 ' + r.name + '：' + r.desc);
     if(r.id === 'keepStar'){
       const ch = Object.keys(COUNTS)[rnd(26)];
-      state.hand.push({id: uid++, ch, star: 3});
+      grantTile({id: uid++, ch, star: 3});
     }
     state.modal = null;
     beginRound();
@@ -745,11 +842,12 @@ function setCase(c){
 }
 
 module.exports = {
-  DICT, ALL_WORDS, glossOf, VAL, COUNTS, TIERS, MAX_ROUND, START_GOLD, MAX_HEARTS,
+  DICT, ALL_WORDS, glossOf, isWord, baseForm, VAL, COUNTS, TIERS, MAX_ROUND, START_GOLD, MAX_HEARTS,
   SYN, SYN_KEYS, TRAITS, ROSTER, RELICS, CITIES, HEXES, HEX_TIER, TIER_HP,
   settings, state, CODEX,
   onChange, startRun, beginRound, startBattle, toggleSelect, deselectOrd, clearSel,
-  attack, swapOne, hint, reroll, buyTile, toggleLock, modalAction, pick,
+  attack, swapOne, sellOne, hint, reroll, buyTile, toggleLock, modalAction, pick,
   setTier, setCase, wordText, formableWords, damageOf, currentWord, tileValue,
-  synLv, synCount, comboMult, hitsPerRound, cap, shopSlots, owned, cityFx
+  synLv, synCount, comboMult, hitsPerRound, cap, shopSlots, owned, cityFx,
+  damageParts, damageText, makeEnemy
 };

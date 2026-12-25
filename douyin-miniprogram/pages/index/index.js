@@ -33,7 +33,7 @@ const PAGE_DATA = {
   handEmpty: false,
   battleLog: [],
   battleLogHint: '还没开战。',
-  stats: {dmg:0, hits:'—', combo:'×1.0', last:'—', codex:'0 / 2084'},
+  stats: {dmg:0, hits:'—', combo:'×1.0', last:'—', codex:'0 / 2265'},
   msg: '',
   msgWarn: false,
   sideMsg: '',
@@ -43,10 +43,11 @@ const PAGE_DATA = {
   hexes: [],
   relicCount: 0,
   log: [],
-  btn: {play:true, clear:true, swap:true, hint:true, start:false, reroll:false, lock:false},
+  btn: {play:true, clear:true, swap:true, sell:true, hint:true, start:false, reroll:false, lock:false},
+  hintLabel: '提示',
   tierSel: {starter:false, core:false, hard:false},
   caseSel: {upper:true, lower:false},
-  poolInfo: '2084 词',
+  poolInfo: '2265 词',
   modal: null,
   rulesOpen: false
 };
@@ -99,14 +100,14 @@ function buildData(){
     return {
       k, none:false, boss: r === MAX_ROUND,
       name: (r === MAX_ROUND ? 'Boss · ' : '') + x.name,
-      sub: x.hp + ' 血 · 护甲 ' + x.armor,
+      sub: engine.makeEnemy(r).hp + ' 血 · 护甲 ' + x.armor,
       trait: TRAITS[x.trait].label
     };
   });
 
   /* 拼写台 */
   const w = engine.currentWord();
-  const valid = w.length >= 3 && DICT.has(w);
+  const valid = w.length >= 3 && engine.isWord(w);
   const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
   const preview = valid ? engine.damageOf(w, selTiles) : 0;
   const slots = state.selected.map((id, i) => ({k:i, ord:i, ch: wordText(w[i])}));
@@ -119,6 +120,7 @@ function buildData(){
       word: wordText(w),
       text: glossOf(w) || '暂无释义',
       dmg: preview + ' 伤害',
+      breakdown: engine.damageText(w, selTiles),
       gate: gate || ''
     };
   } else if(state.last){
@@ -165,17 +167,15 @@ function buildData(){
 
   /* 羁绊 */
   const syn = SYN_KEYS.map(k => {
-    const v = engine.synCount(k), lv = engine.synLv(k), th = SYN[k].th, mx = th[th.length - 1];
-    const pips = [];
-    for(let i = 0; i < mx; i++){
-      pips.push({k: i, cls: i < v ? (lv > 0 ? 'act' : 'on') : ''});
-    }
+    const v = engine.synCount(k), lv = engine.synLv(k), th = SYN[k].th;
+    const pips = th.map((t, i) => ({k: i, cls: i < lv ? 'act' : ''}));
+    const prog = lv >= th.length ? v + ' · 满档' : v + '/' + th[lv];
     return {
       key: k,
       label: SYN[k].label,
       pips,
       on: lv > 0,
-      text: v + (lv ? ' · ' + SYN[k].fx[lv - 1] : '')
+      text: prog + (lv ? ' · ' + SYN[k].fx[lv - 1] : '')
     };
   });
 
@@ -194,7 +194,8 @@ function buildData(){
   const btn = {
     play: !(battle && canAct && state.selected.length >= 3),
     clear: !(battle && canAct && state.selected.length > 0),
-    swap: !(battle && canAct && state.selected.length === 1),
+    swap: !((prep || battle) && canAct && state.selected.length === 1),
+    sell: !(prep && canAct && state.selected.length === 1),
     hint: !(battle && canAct),
     start: !(prep && canAct),
     reroll: !(prep && canAct),
@@ -251,6 +252,7 @@ function buildData(){
     relicCount: relics.length + hexes.length,
     log: state.log.map((t, i) => ({k: i, text: plain(t)})),
     btn,
+    hintLabel: state.hintUsed > 0 ? '提示 2g' : '提示',
     tierSel: {
       starter: settings.tier === 'starter',
       core: settings.tier === 'core',
@@ -298,6 +300,7 @@ Page({
   onPlay(){ engine.attack(); },
   onClear(){ engine.clearSel(); },
   onSwap(){ engine.swapOne(); },
+  onSell(){ engine.sellOne(); },
   onHint(){ engine.hint(); },
 
   /* ---------- 弹窗 ---------- */

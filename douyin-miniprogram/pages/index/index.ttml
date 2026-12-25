@@ -83,6 +83,8 @@
 
     <view class="actions">
       <view class="btn primary {{btn.start ? 'disabled' : ''}}" bindtap="onStart">开战</view>
+      <view class="btn ghost {{btn.swap ? 'disabled' : ''}}" bindtap="onSwap">换一张</view>
+      <view class="btn ghost {{btn.sell ? 'disabled' : ''}}" bindtap="onSell">出售</view>
       <view class="btn ghost" bindtap="onNew">重开牌局</view>
       <view class="btn ghost" bindtap="onRules">规则</view>
     </view>
@@ -112,13 +114,14 @@
         <text class="gd">{{gloss.text}}</text>
         <text class="gs">{{gloss.dmg}}</text>
         <text class="gs warn" tt:if="{{gloss.gate}}">{{gloss.gate}}</text>
+        <text class="gd" tt:if="{{gloss.breakdown}}">{{gloss.breakdown}}</text>
       </view>
 
       <view class="actions">
         <view class="btn primary {{btn.play ? 'disabled' : ''}}" bindtap="onPlay">攻击</view>
         <view class="btn {{btn.clear ? 'disabled' : ''}}" bindtap="onClear">清空</view>
         <view class="btn ghost {{btn.swap ? 'disabled' : ''}}" bindtap="onSwap">换一张</view>
-        <view class="btn ghost {{btn.hint ? 'disabled' : ''}}" bindtap="onHint">提示</view>
+        <view class="btn ghost {{btn.hint ? 'disabled' : ''}}" bindtap="onHint">{{hintLabel}}</view>
         <view class="btn ghost" bindtap="onRules">规则</view>
       </view>
 
@@ -283,9 +286,9 @@
           <view class="rule-p">过关奖励：金币 +3，并在第 3、6 回合通关后三选一拿遗物。</view>
 
           <view class="rule-h">2. 备战：商店与三合升星</view>
-          <view class="rule-p">商店每次刷新 5 张字母，价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区有上限，买满了要先拼词腾位置。</view>
+          <view class="rule-p">商店每回合刷新一排字母（挑战档 4 格，其余 5 格），价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区有上限（入门 14 张、进阶/挑战 12 张），买满后可以换掉一张不想要的字母，或等三合升星腾位置。换牌方法：备战或战斗时先点选 1 张字母，再点「换一张」（1 金，拼不出词时免费）。</view>
           <view class="rule-p">三合升星：字母区里凑齐 3 张相同字母，自动合成 1 张金星字母，它算 3 张牌、面值 ×3（比如金星 E 是 3 分，金星 Q 是 30 分），拼词时仍只当 1 个字母用。这是打高伤害的主要手段。</view>
-          <view class="rule-p">每回合开始自动 +5 金，另有存款利息：每 10 金 +1，最多 +3。</view>
+          <view class="rule-p">每回合开始自动 +4 金，另有存款利息：每 10 金 +1，最多 +2。备战时点选 1 张字母可以出售（普通 1 金、金星 3 金）。「提示」每回合首次免费，之后每次 2 金。</view>
 
           <view class="rule-h">3. 战斗：伤害怎么算</view>
           <view class="rule-p">拼出合法单词（≥3 字母）并点「攻击」，造成的伤害 =</view>
@@ -305,7 +308,7 @@
           <view class="rule-p">羁绊数字 = 字母区里能拼出该词性单词的字母数量。你拼出一个名词，就有一张名词牌；拼出一个 7 字母的长词，就往长词羁绊里塞一张。所以想吃什么羁绊，就多拼那类词。</view>
 
           <view class="rule-h">5. 遗物</view>
-          <view class="rule-p">通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店半价、字母区 +2、利息上限 +2、免费刷新、开局送金星等。</view>
+          <view class="rule-p">通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店字母 -1 金、字母区 +2、利息上限 +2、免费刷新、送一颗金星等。</view>
 
           <view class="rule-h">6. 城邦（每局随机）</view>
           <view class="rule-p">开局随机抽一个城邦，整局生效，同样的打法在不同城邦里收益完全不同：</view>
@@ -324,8 +327,8 @@
           <view class="rule-p">彩 — 词力共鸣（全词 +25%）、破甲（无视 3 护甲）、狂风（攻击次数 +1）</view>
 
           <view class="rule-h">8. 词库</view>
-          <view class="rule-p">内置 2084 个 3–8 字母常用词，任何词都能打，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</view>
-          <view class="rule-p">难度档只影响字母区上限、商店格数与词灵血量：入门 14 张 / 5 格 / 血量 ×0.85；进阶 12 张 / 5 格 / ×1.00；挑战 12 张 / 4 格 / ×1.15。</view>
+          <view class="rule-p">内置 2265 个 3–8 字母常用词，复数、过去式等词形变化也能打，任何词都能打，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</view>
+          <view class="rule-p">难度档只影响字母区上限、商店格数与词灵血量：入门 14 张 / 5 格 / 血量 ×0.95；进阶 12 张 / 5 格 / ×1.00；挑战 12 张 / 4 格 / ×1.15。</view>
 
           <view class="btn primary rule-btn" bindtap="onCloseRules">开始牌局</view>
         </view>

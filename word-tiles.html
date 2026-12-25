@@ -351,6 +351,8 @@
         </div>
         <div class="actions">
           <button class="btn primary" id="btnStart">开战</button>
+          <button class="btn ghost" id="btnSellPrep" title="先在字母区点选 1 张字母，再点这里卖掉它（普通 1 金，金星 3 金）">出售</button>
+          <button class="btn ghost" id="btnSwapPrep" title="先在字母区点选 1 张字母，再点这里换掉它（1 金，词根库免费次数优先）">换一张</button>
           <button class="btn ghost" id="btnNew">重开牌局</button>
           <button class="btn ghost" id="btnRules">规则</button>
         </div>
@@ -359,13 +361,13 @@
 
       <div id="battlePanel" style="display:none">
         <div class="zone">
-          <div class="zone-hd">拼写台 <em>点字母拼词，点已选格子可撤回</em></div>
+          <div class="zone-hd">拼写台 <em>点字母或直接敲键盘拼词，点已选格子可撤回</em></div>
           <div class="slotbar" id="slotbar"></div>
           <div class="glossline" id="glossLine"></div>
           <div class="actions" style="margin-top:12px">
             <button class="btn primary" id="btnPlay">攻击</button>
             <button class="btn" id="btnClear">清空</button>
-            <button class="btn ghost" id="btnSwap">换一张</button>
+            <button class="btn ghost" id="btnSwap" title="先点选 1 张字母，再点这里换掉它（1 金，拼不出词时免费）">换一张</button>
             <button class="btn ghost" id="btnHint">提示</button>
             <button class="btn ghost" id="btnRules2">规则</button>
           </div>
@@ -391,7 +393,7 @@
         <div class="kv"><span>剩余攻击</span><b id="bHits">0</b></div>
         <div class="kv"><span>连击倍率</span><b id="bCombo">×1.0</b></div>
         <div class="kv"><span>上词</span><b id="bLast">—</b></div>
-        <div class="kv"><span>词库进度</span><b id="bCodex">0 / 2084</b></div>
+        <div class="kv"><span>词库进度</span><b id="bCodex">0 / 2265</b></div>
         <div id="msg2"></div>
       </div>
       <div class="card">
@@ -404,7 +406,7 @@
         <div class="relics" id="hexes" style="margin-top:8px"></div>
       </div>
       <div class="card">
-        <div class="card-hd"><span>设置</span><span id="poolInfo">2084 词</span></div>
+        <div class="card-hd"><span>设置</span><span id="poolInfo">2265 词</span></div>
         <div class="setrow">
           <span class="lab">难度</span>
           <div class="seg" data-key="tier">
@@ -433,7 +435,7 @@
   <div class="sheet">
     <button class="x" id="btnCloseRules" aria-label="关闭">×</button>
     <h2>词灵牌局 · 规则</h2>
-    <p class="lead">拼词对抗词灵：8 个回合，每回合先买字母备战，再拼 3 个词把它打碎。词灵打不死你，但会吃掉你一颗心。</p>
+    <p class="lead">拼词对抗词灵：8 个回合，每回合先买字母备战，在 4 次攻击内拼词把它打碎。词灵打不死你，但会吃掉你一颗心。</p>
 
     <h3>1. 一局的结构</h3>
     <p>一局 = 8 个回合，第 8 回合是 Boss。每回合分两步：<b>备战</b>（花金币买字母、调整手牌）→ <b>战斗</b>（对着一只词灵拼词）。</p>
@@ -441,33 +443,33 @@
     <p>过关奖励：金币 +3，并在第 3、6 回合通关后三选一拿遗物。</p>
 
     <h3>2. 备战：商店与三合升星</h3>
-    <p>商店每次刷新 5 张字母，价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区上限 10 张，买满了要先拼词腾位置。</p>
+    <p>商店每回合刷新一排字母（挑战档 4 格，其余 5 格），价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区有上限（入门 14 张、进阶/挑战 12 张），买满后可以换掉一张不想要的字母，或等三合升星腾位置。</p>
     <p><b>三合升星</b>：字母区里凑齐 3 张相同字母，自动合成 1 张<b>金星</b>字母，它算 3 张牌、面值 ×3（比如金星 E 是 3 分，金星 Q 是 30 分），拼词时仍只当 1 个字母用。这是打高伤害的主要手段。</p>
-    <p>每回合开始自动 +5 金，另有存款利息：每 10 金 +1，最多 +3。</p>
+    <p>每回合开始自动 +4 金，另有存款利息：每 10 金 +1，最多 +2。备战时点选 1 张字母可以出售（普通 1 金、金星 3 金）。</p>
 
     <h3>3. 战斗：伤害怎么算</h3>
     <p>拼出合法单词（≥3 字母）并点「攻击」，造成的伤害 =</p>
-<pre>伤害 = (字母面值之和 + (长度-3)×3 + 长词加成) × 连击倍率 × 羁绊加成
+<pre>伤害 = (字母面值之和 + (长度-3)×3 + 长词加成) × 连击 × 羁绊 × 城邦/海克斯加成（拼词时预览处有拆解）
 连击倍率 = min(2.2, 1 + 0.1 × 本次连击数)      // 本回合内连续拼对才涨，拼错/换牌清零
 实际扣血 = max(1, 伤害 - 护甲)                  // 稀有字母羁绊可破甲</pre>
-    <p><b>字母不会被消耗</b>，打出的词只受「每回合同一个词只能打一次」限制——所以字母区就是你的部队，买字母是在提升部队质量。金币除了买字母，还可以花 1 金换掉一张不想要的字母（拼不出词时免费）。</p>
-    <p>词灵有 <b>护甲</b>，每击先扣护甲值再扣血。词灵还有一条 <b>特性</b>，比如只吃 6 字母以上的长词、免疫含 e 的词、只有包含稀有大写字母（J Q X Z）的词才能破甲。战斗中点「规则」可以随时看。</p>
+    <p><b>字母不会被消耗</b>，打出的词只受「每回合同一个词只能打一次」限制——所以字母区就是你的部队，买字母是在提升部队质量。金币除了买字母，还可以花 1 金换掉一张不想要的字母（拼不出词时免费）。备战和战斗都能换：先在字母区点选 1 张字母，再点「换一张」。</p>
+    <p>词灵有 <b>护甲</b>，每击先扣护甲值再扣血。词灵还有一条 <b>特性</b>，比如只吃 6 字母以上的长词、免疫含 e 的词、只有包含稀有大写字母（J Q X Z）的词才能破甲。战斗中点「规则」可以随时看。「提示」每回合首次免费，之后每次 2 金。</p>
 
     <h3>4. 词灵羁绊（按单词的词性算）</h3>
     <table>
-      <thead><tr><th>羁绊</th><th>2 张</th><th>4 张</th><th>6 张</th></tr></thead>
+      <thead><tr><th>羁绊</th><th>一档</th><th>二档</th><th>三档</th></tr></thead>
       <tbody>
-        <tr><td>名词 n.</td><td>伤害 +15%</td><td>+30%</td><td>+50%</td></tr>
-        <tr><td>动词 v.</td><td>连击步进 +0.1</td><td>+0.2</td><td>+0.35</td></tr>
-        <tr><td>形容词 a.</td><td>每回合首个词 +1 金</td><td>提示多给 1 个词</td><td>商店 -1 金</td></tr>
-        <tr><td>长词 ≥7</td><td>伤害 +8 固定</td><td>+18 固定</td><td>—</td></tr>
-        <tr><td>稀有 JQ XZ</td><td>无视护甲</td><td>伤害 ×1.5</td><td>—</td></tr>
+        <tr><td>名词 n.（10/25/50 个）</td><td>伤害 +15%</td><td>+30%</td><td>+50%</td></tr>
+        <tr><td>动词 v.（2/5/10 个）</td><td>连击步进 +0.1</td><td>+0.2</td><td>+0.35</td></tr>
+        <tr><td>形容词 a.（2/5/10 个）</td><td>每回合首个词 +1 金</td><td>提示多给 1 个词</td><td>商店 -1 金</td></tr>
+        <tr><td>长词 ≥7（1/4 个）</td><td>伤害 +8 固定</td><td>+18 固定</td><td>—</td></tr>
+        <tr><td>稀有 JQ XZ（2/3 张）</td><td>无视护甲</td><td>伤害 ×1.5</td><td>—</td></tr>
       </tbody>
     </table>
-    <p>羁绊数字 = 字母区里<b>能拼出该词性单词的字母数量</b>。你拼出一个名词，就有一张名词牌；拼出一个 7 字母的长词，就往长词羁绊里塞一张。所以想吃什么羁绊，就多拼那类词。</p>
+    <p>羁绊数字 = 字母区里<b>能拼出的该类词的数量</b>（稀有羁绊按 J Q X Z 字母的张数计）。字母越全、能拼的词越多，羁绊档位越高；想冲某个羁绊，就往那个方向买字母。</p>
 
     <h3>5. 遗物</h3>
-    <p>通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店半价、字母区 +2、利息上限 +2、免费刷新、保留金星等。</p>
+    <p>通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店字母 -1 金、字母区 +2、利息上限 +2、免费刷新、送一颗金星等。</p>
 
     <h3>6. 城邦（每局随机）</h3>
     <p>开局随机抽一个城邦，整局生效，同样的打法在不同城邦里收益完全不同：</p>
@@ -488,11 +490,11 @@
     <p>开局、第 4 回合、第 7 回合各来一次三选一，分银 / 金 / 彩三档，越稀有效果越夸张：银＝点金手（每回合 +3 金）、先手（首词 ×2）、万能 E；金＝锋刃（每击 +6 真实伤害）、星辉（金星面值 +5）、备席（字母区 +2）；彩＝词力共鸣（全词 +25%）、破甲（无视 3 护甲）、狂风（攻击次数 +1）。</p>
 
     <h3>8. 词库</h3>
-    <p>内置 2084 个 3–8 字母常用词，<b>任何词都能打</b>，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</p>
+    <p>内置 2265 个 3–8 字母常用词，复数、过去式等词形变化也能打，<b>任何词都能打</b>，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</p>
     <table>
       <thead><tr><th>难度</th><th>字母区上限</th><th>商店格数</th><th>词灵血量</th></tr></thead>
       <tbody>
-        <tr><td>入门</td><td>14</td><td>5</td><td>×0.85</td></tr>
+        <tr><td>入门</td><td>14</td><td>5</td><td>×0.95</td></tr>
         <tr><td>进阶</td><td>12</td><td>5</td><td>×1.00</td></tr>
         <tr><td>挑战</td><td>12</td><td>4</td><td>×1.15</td></tr>
       </tbody>
@@ -518,6 +520,7 @@ able acid army aunt away baby back ball band bank base bath bear beat been bell 
 about above actor admit adult after again agent agree ahead alarm album alive allow alone along alter among anger angle angry apart apple apply argue arise array aside asset audio audit avoid awake award aware badly baker beach began begin begun being below bench birth black blank blast blind block blood board boost brain brand brave bread break breed brick bride brief bring broad broke brown brush build built buyer cabin cable camel candy carry catch cause chain chair chaos charm chart chase cheap check chess chest chief child china chose civil claim class clean clear click climb clock close cloud coach coast could count court cover craft crash cream crime cross crowd crown curve cycle daily dance dated dealt death debut delay delta dense depth dirty doubt dozen draft drama drawn dress drink drive drove drown dying eager early earth eight elite empty enemy enjoy enter entry equal error essay event every exact exist extra faith false fault favor feast fiber field fifth fifty fight final first fixed flame flash fleet flesh float flood floor flour fluid focus force forge forth forty forum found frame fraud fresh front frost fruit fully funny giant given glass globe glory grace grade grain grand grant grape graph grasp grass grave great green greet grief gross group grown guard guess guest guide happy harsh haste hatch heart heavy hedge hello hence hobby honey honor horse hotel house human humor hurry ideal image imply index inner input irony issue ivory jelly joint judge juice knife knock label labor large laser later laugh layer learn lease least leave legal lemon level lever light limit linen liver lobby local logic loose lorry lover lower loyal lucky lunch magic major maker maple march match maybe mayor medal media mercy merge merit metal meter might minor minus mixed model money month moral motor mount mouse mouth movie music naked nasty naval nerve never newly night noble noise north novel nurse ocean offer often older olive onion opera orbit order organ other ought ounce outer owner oxide paint panel paper party pasta patch pause peace pearl phase phone photo piano piece pilot pitch place plain plane plant plate point polar porch pound power press price pride prime print prior prize probe proof proud prove queen query quest queue quick quiet quite quote radar radio raise rally ranch range rapid ratio reach react ready realm rebel refer reign relax relay renew reply rider ridge rifle right rigid rival river roast robot rocky roman rough round route royal rugby ruler rural sadly saint salad sauce scale scare scene scent scope score scout screw sense serve seven shade shaft shake shall shape share sharp sheep sheet shelf shell shift shine shirt shock shoot shore short shown sight since sixth sixty skill sleep slice slide slope small smart smile smoke snake solar solid solve sorry sound south space spare speak speed spend spent spice spine split spoke sport spray squad staff stage stain stair stake stall stamp stand stare start state steam steel stick still stock stone stood store storm story stove straw strip stuck study stuff style sugar suite sunny super surge sweet swift swing sword table taken taste teach teeth tempo tenth thank theme there thick thing think third those three threw throw thumb tight timer tired title today token tooth topic total touch tough tower track trade trail train trait trash treat trend trial tribe trick tried tries truck truly trust truth tumor tutor twice twist uncle under union unite unity until upper upset urban usage usual utter valid value valve vapor vault verse video vigor villa vinyl viral virus visit vital vivid vocal voice voter wagon waste watch water weave wedge weigh weird whale wheat wheel where which while white whole whose widow width witch woman women world worry worse worst worth would wound wrist write wrong wrote yield young youth
 action active advice afford agency almost amount animal answer anyone appear around artist aspect attack author autumn banana battle beauty become before behind belief belong better beyond bitter bottle bottom branch breath bridge bright broken budget butter button camera campus cancel carbon career castle casual cattle center chance change charge choice choose church circle client coffee colour column combat comedy coming common cotton county couple course cousin create credit crisis critic custom damage danger dealer debate decade decide defend define degree demand depend desert design desire detail detect device differ dinner direct doctor dollar domain double dragon drawer driver easily editor effect effort eleven emerge empire enable ending energy engine enough ensure entire equity escape estate ethnic evolve exceed except excess expand expect expert export extend extent fabric factor family famous farmer father fellow female figure filter finger finish flight flower follow forest forget formal format former fossil foster friend frozen future galaxy garden gather gender gentle gifted global golden ground growth guilty happen harbor hardly health height hidden honest hunger hunter impact import income indeed infant inform injury insect inside intend invest island itself jacket junior ladder launch lawyer leader league legacy length lesson letter likely liquid listen little lively living locate lovely luxury mainly manage manner margin marine market master matter mature medium member memory mental merger method middle minute mirror mobile modern modest moment monkey mostly mother motion murder museum mutual myself narrow nation native nature nearby nearly needle nephew ninety nobody normal notice notion number object obtain office offset online option orange origin others outlet output oxygen packet parent partly patrol people pepper period permit person planet player please plenty pocket police policy poster powder prefer pretty prince prison profit prompt proper pursue puzzle rabbit random rather rating reader really reason recall recent record reduce reform region regret reject relate relief remain remote remove repair repeat report rescue resist resort result retire return reveal review reward ribbon rocket rubber ruling runner sacred safety salary sample saving scared scheme school screen script season second secret sector secure select senior series server session settle severe shadow should signal silent silver simple simply singer sister slight smooth soccer social softly source spirit spoken spread spring square stable stairs status steady stolen strain stream street stress strict strike string strong struck studio stupid submit sudden suffer summer summit supply surely survey switch symbol system tackle talent target taught temple tender tennis thanks theory thirty though thread threat throat thrown ticket timely tissue tongue toward travel treaty tribal trying tunnel twelve twenty unless unlike update urgent useful valley versus vessel victim viewer virtue vision volume walker wander wealth weapon weekly weight window winner winter wisdom wonder wooden worker writer yellow
 ability absence absolute academic accepted accident accurate achieve acquire address advance airline already ancient another anxious applied arrange article attempt attract average balance barrier battery because believe beneath benefit between billion brother cabinet capital captain careful central century certain chamber channel chapter charity charter closely collect combine command comment company compare compete complex concept concern conduct confirm connect consist contact contain content context control convert correct council counter country courage created culture current customer declare decline default defense deliver density deposit derived despite digital display dispute distant diverse divided drawing eastern economy edition educate element embrace emotion enhance equally essence evening exactly examine example excited exhibit expense explain explore express extreme factory failure fashion feature federal finance finding foreign forever formula fortune forward freedom further gallery general generic genetic genuine grammar granted growing habitat handful heading healthy hearing heavily helpful herself history holiday hostile housing hundred husband imagine improve include initial inquiry insight install instant instead journey justice justify largely leading liberal license limited machine manager massive maximum meaning measure medical meeting mention message million mineral minimum mission mistake mixture monitor morning musical mystery natural neither network neutral nowhere nuclear obvious offense operate opinion organic outline outside overall package painful partial partner passage patient pattern penalty percent perfect perform perhaps pioneer plastic pointed popular portion poverty precise predict premium prepare present prevent primary printer private problem process produce product profile program project promise promote protect provide publish purpose qualify quality quarter radical rapidly reality realize receive recover reflect regular related release replace require resolve respect respond restore revenue reverse routine royalty satisfy science section segment serious service several shorter silence similar sincere society soldier someone speaker special species sponsor station storage strange stretch student subject success suggest summary support suppose surface surgery survive suspect sustain teacher tension therapy thought through tonight totally tourism traffic trailer trainer transit trouble typical uniform unknown unusual upgrade varying vehicle venture version veteran village violent virtual visible visitor warning weather welcome welfare western whereas whether willing without working writing written younger
+airport although always amber backpack bacon barn baseball basket bathroom bedroom beetle beige besides bike birthday blanket blower boxing burger cabbage camping candle carrot cartoon cheerful cheese cherry chinese cinema clever climate color computer concert cookie coral cough crazy crimson crystal cucumber daisy diving dolphin dream dumpling dwarf elf email english exercise fairy fancy festival fever finally fishing flavor flute football friday friendly ghost giraffe glasses glove goblin guitar hardware harvest headache hiking homework hospital however hungry hunting internet jasmine joyful keyboard kitchen knight koala language lavender lazy library lily luckily luggage mango maroon medicine melody melon monday monster mountain mushroom noodle notebook octopus orchid pancake panda pants passport password peach pencil penguin phoenix picnic pillow pingpong pirate pizza pleased polite potato practice purple question rainbow recipe rhythm running salty sausage scarf scarlet shark shoe shoulder shrimp silly skating skiing skirt snail soda sofa software sour spicy spider stomach suddenly sunday sunshine surfing swimming theater thirsty thunder tiger tomato tomorrow tourist towel tractor treasure trumpet tulip turtle ugly umbrella unicorn usually vampire violet violin waffle wallet website wedding wizard zebra zombie
 `;
 
 const DICT = new Set(WORDS.trim().split(/\s+/));
@@ -2609,13 +2612,246 @@ zero	n. 零；零点
 zip	n. 尖啸声；拉链
 zone	n. 地带；带
 zoo	n. 动物园
+airport	n. 机场
+although	conj. 虽然
+always	adv. 总是
+amber	n. 琥珀
+backpack	n. 背包
+bacon	n. 培根
+barn	n. 谷仓
+baseball	n. 棒球
+basket	n. 篮子
+bathroom	n. 浴室
+bedroom	n. 卧室
+beetle	n. 甲虫
+beige	n. 米黄色
+besides	prep. 除…之外
+bike	n. 自行车
+birthday	n. 生日
+blanket	n. 毯子
+blower	n. 吹风机
+boxing	n. 拳击
+burger	n. 汉堡
+cabbage	n. 卷心菜
+camping	n. 露营
+candle	n. 蜡烛
+carrot	n. 胡萝卜
+cartoon	n. 卡通
+cheerful	a. 愉快的
+cheese	n. 奶酪
+cherry	n. 樱桃
+chinese	n. 中文；中国人
+cinema	n. 电影院
+clever	a. 聪明的
+climate	n. 气候
+color	n. 颜色
+computer	n. 电脑
+concert	n. 音乐会
+cookie	n. 饼干
+coral	n. 珊瑚
+cough	v. 咳嗽
+crazy	a. 疯狂的
+crimson	n. 深红色
+crystal	n. 水晶
+cucumber	n. 黄瓜
+daisy	n. 雏菊
+diving	n. 潜水
+dolphin	n. 海豚
+dream	n. 梦想
+dumpling	n. 饺子
+dwarf	n. 矮人
+elf	n. 精灵
+email	n. 电子邮件
+english	n. 英语
+exercise	n. 练习；锻炼
+fairy	n. 仙女
+fancy	a. 花哨的
+festival	n. 节日
+fever	n. 发烧
+finally	adv. 最后
+fishing	n. 钓鱼
+flavor	n. 味道
+flute	n. 长笛
+football	n. 足球
+friday	n. 星期五
+friendly	a. 友好的
+ghost	n. 幽灵
+giraffe	n. 长颈鹿
+glasses	n. 眼镜
+glove	n. 手套
+goblin	n. 哥布林
+guitar	n. 吉他
+hardware	n. 硬件
+harvest	n. 收获
+headache	n. 头痛
+hiking	n. 徒步
+homework	n. 家庭作业
+hospital	n. 医院
+however	adv. 然而
+hungry	a. 饥饿的
+hunting	n. 打猎
+internet	n. 互联网
+jasmine	n. 茉莉
+joyful	a. 喜悦的
+keyboard	n. 键盘
+kitchen	n. 厨房
+knight	n. 骑士
+koala	n. 考拉
+language	n. 语言
+lavender	n. 薰衣草
+lazy	a. 懒惰的
+library	n. 图书馆
+lily	n. 百合
+luckily	adv. 幸运地
+luggage	n. 行李
+mango	n. 芒果
+maroon	n. 栗色
+medicine	n. 药
+melody	n. 旋律
+melon	n. 瓜
+monday	n. 星期一
+monster	n. 怪物
+mountain	n. 山
+mushroom	n. 蘑菇
+noodle	n. 面条
+notebook	n. 笔记本
+octopus	n. 章鱼
+orchid	n. 兰花
+pancake	n. 薄煎饼
+panda	n. 熊猫
+pants	n. 裤子
+passport	n. 护照
+password	n. 密码
+peach	n. 桃子
+pencil	n. 铅笔
+penguin	n. 企鹅
+phoenix	n. 凤凰
+picnic	n. 野餐
+pillow	n. 枕头
+pingpong	n. 乒乓球
+pirate	n. 海盗
+pizza	n. 披萨
+pleased	a. 高兴的
+polite	a. 有礼貌的
+potato	n. 土豆
+practice	n. 练习
+purple	n. 紫色
+question	n. 问题
+rainbow	n. 彩虹
+recipe	n. 食谱
+rhythm	n. 节奏
+running	n. 跑步
+salty	a. 咸的
+sausage	n. 香肠
+scarf	n. 围巾
+scarlet	n. 猩红色
+shark	n. 鲨鱼
+shoe	n. 鞋
+shoulder	n. 肩膀
+shrimp	n. 虾
+silly	a. 傻的
+skating	n. 滑冰
+skiing	n. 滑雪
+skirt	n. 裙子
+snail	n. 蜗牛
+soda	n. 汽水
+sofa	n. 沙发
+software	n. 软件
+sour	a. 酸的
+spicy	a. 辛辣的
+spider	n. 蜘蛛
+stomach	n. 胃
+suddenly	adv. 突然
+sunday	n. 星期日
+sunshine	n. 阳光
+surfing	n. 冲浪
+swimming	n. 游泳
+theater	n. 剧院
+thirsty	a. 口渴的
+thunder	n. 雷声
+tiger	n. 老虎
+tomato	n. 番茄
+tomorrow	adv. 明天
+tourist	n. 游客
+towel	n. 毛巾
+tractor	n. 拖拉机
+treasure	n. 宝藏
+trumpet	n. 小号
+tulip	n. 郁金香
+turtle	n. 乌龟
+ugly	a. 丑陋的
+umbrella	n. 雨伞
+unicorn	n. 独角兽
+usually	adv. 通常
+vampire	n. 吸血鬼
+violet	n. 紫罗兰
+violin	n. 小提琴
+waffle	n. 华夫饼
+wallet	n. 钱包
+website	n. 网站
+wedding	n. 婚礼
+wizard	n. 巫师
+zebra	n. 斑马
+zombie	n. 僵尸
 `;
 const GLOSS = {};
 GLOSS_RAW.trim().split("\n").forEach(line => {
   const i = line.indexOf("\t");
   if (i > 0) GLOSS[line.slice(0, i)] = line.slice(i + 1);
 });
-function glossOf(w){ return GLOSS[w] || ""; }
+function glossOf(w){ if(GLOSS[w]) return GLOSS[w]; const b = INFLECT[w]; return b && GLOSS[b] ? GLOSS[b] + "（变形）" : ""; }
+/* 词形变化：复数/过去式/进行时/比较级/副词等变形也可打，释义继承原词 */
+const INFLECT = {};
+(function(){
+  const irregular = {go:1, child:1, man:1, woman:1, foot:1, tooth:1, sheep:1, fish:1, mouse:1, person:1, life:1, knife:1, wife:1, wolf:1, leaf:1};
+  const add = (f, b) => { if(f.length >= 3 && f.length <= 9 && !DICT.has(f) && !INFLECT[f]) INFLECT[f] = b; };
+  for(const b of ALL_WORDS){
+    if(irregular[b]) continue;
+    const m = /^([a-z\/]+)\./.exec(GLOSS[b] || '');
+    const ps = m ? m[1].split('/') : [];
+    const isN = ps.indexOf('n') >= 0;
+    const isV = ps.some(p => p.charAt(0) === 'v');
+    const isA = ps.indexOf('a') >= 0;
+    const yStem = /[^aeiou]y$/.test(b) ? b.slice(0, -1) : null;
+    const dbl = /[^aeiou][aeiou][^aeiouwxy]$/.test(b) ? b + b[b.length - 1] : null;
+    if(isN || isV){
+      add(b + 's', b);
+      if(/(s|x|z|ch|sh)$/.test(b)) add(b + 'es', b);
+      if(yStem) add(yStem + 'ies', b);
+    }
+    if(isV){
+      if(yStem) add(yStem + 'ied', b);
+      add(b + 'ed', b); add(b + 'ing', b); add(b + 'er', b);
+      if(/e$/.test(b)){ add(b + 'd', b); add(b.slice(0, -1) + 'ing', b); }
+      if(dbl){ add(dbl + 'ed', b); add(dbl + 'ing', b); }
+    }
+    if(isA){
+      add(b + 'er', b); add(b + 'est', b); add(b + 'ly', b);
+      if(yStem){ add(yStem + 'ier', b); add(yStem + 'iest', b); add(yStem + 'ily', b); }
+      if(/e$/.test(b)){ add(b + 'r', b); add(b + 'st', b); }
+      if(dbl){ add(dbl + 'er', b); add(dbl + 'est', b); }
+    }
+  }
+})();
+const FORM_WORDS = ALL_WORDS.concat(Object.keys(INFLECT));
+function baseForm(w){ return DICT.has(w) ? w : (INFLECT[w] || null); }
+function isWord(w){ return !!baseForm(w); }
+function nearWord(w){
+  for(const c of ALL_WORDS){
+    if(Math.abs(c.length - w.length) > 1) continue;
+    let i = 0, j = 0, diff = 0;
+    while(i < w.length && j < c.length){
+      if(w[i] === c[j]){ i++; j++; }
+      else if(++diff > 1) break;
+      else if(w.length > c.length) i++;
+      else if(c.length > w.length) j++;
+      else { i++; j++; }
+    }
+    if(diff + (w.length - i) + (c.length - j) <= 1) return c;
+  }
+  return null;
+}
+
 
 const VAL = {a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
 const COUNTS = {a:9,b:2,c:2,d:4,e:12,f:2,g:3,h:2,i:9,j:1,k:1,l:4,m:2,n:6,o:8,p:2,q:1,r:6,s:4,t:6,u:4,v:2,w:2,x:1,y:2,z:1};
@@ -2673,7 +2909,7 @@ function formableWords(tiles){
   const sig = tiles.map(t => t.ch).join('|');
   if(tiles === state.hand && sig === _fSig) return _fList;
   const out = [];
-  for(const w of ALL_WORDS){
+  for(const w of FORM_WORDS){
     if(w.length <= tiles.length && canForm(tiles, w)) out.push(w);
   }
   if(tiles === state.hand){ _fSig = sig; _fList = out; }
@@ -2705,10 +2941,10 @@ function tagsOf(w){
 }
 
 const SYN = {
-  n:{label:'名词', th:[2,4,6], fx:['伤害 +15%','伤害 +30%','伤害 +50%']},
-  v:{label:'动词', th:[2,4,6], fx:['连击步进 +0.10','连击步进 +0.20','连击步进 +0.35']},
-  a:{label:'形容词', th:[2,4,6], fx:['每回合首词 +1 金','提示多给 1 个词','商店字母 -1 金']},
-  l:{label:'长词 ≥7', th:[2,4], fx:['伤害 +8','伤害 +18']},
+  n:{label:'名词', th:[10,25,50], fx:['伤害 +15%','伤害 +30%','伤害 +50%']},
+  v:{label:'动词', th:[2,5,10], fx:['连击步进 +0.10','连击步进 +0.20','连击步进 +0.35']},
+  a:{label:'形容词', th:[2,5,10], fx:['每回合首词 +1 金','提示多给 1 个词','商店字母 -1 金']},
+  l:{label:'长词 ≥7', th:[1,4], fx:['伤害 +8','伤害 +18']},
   r:{label:'稀有 JQ XZ', th:[2,3], fx:['无视护甲','伤害 ×1.5']}
 };
 const SYN_KEYS = ['n','v','a','l','r'];
@@ -2738,7 +2974,7 @@ const ROSTER = [
   {name:'词灵·幽影', sigil:'影', hp:340, armor:5, trait:'long6'},
   {name:'词灵王',   sigil:'王', hp:420, armor:8, trait:'rareArmor', boss:true}
 ];
-const TIER_HP = {starter:0.85, core:1, hard:1.15};
+const TIER_HP = {starter:0.95, core:1, hard:1.15};
 
 /* 遗物 */
 const RELICS = [
@@ -2789,7 +3025,7 @@ const CODEX = (() => {
   const s = new Set();
   try{
     const arr = JSON.parse(localStorage.getItem('wordSpiritCodex') || '[]');
-    if(Array.isArray(arr)) arr.forEach(w => DICT.has(w) && s.add(w));
+    if(Array.isArray(arr)) arr.forEach(w => { const b = baseForm(w); if(b) s.add(b); });
   }catch(e){}
   return s;
 })();
@@ -2802,7 +3038,7 @@ const state = {
   hand:[], shop:[], locked:false, freeRolls:0, freeSwaps:0,
   enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[], usedWords:[],
   selected:[], relics:[], hexes:[], city:null, last:null, over:false, won:false,
-  msg:'', msgType:'', newWords:[], hintIdx:0, log:[], rollCost:2
+  msg:'', msgType:'', newWords:[], hintIdx:0, hintUsed:0, log:[], rollCost:2
 };
 
 function tierCfg(){ return TIERS[settings.tier]; }
@@ -2812,7 +3048,7 @@ function hasRelic(id){ return state.relics.indexOf(id) >= 0; }
 function cap(){ return tierCfg().hand + (owned('moreHand') ? 2 : 0); }
 function hitsPerRound(){ return 4 + (owned('fourth') ? 1 : 0) + (cityFx().hits || 0); }
 function shopSlots(){ return tierCfg().slots; }
-function interestCap(){ return 3 + (hasRelic('interest') ? 2 : 0); }
+function interestCap(){ return 2 + (hasRelic('interest') ? 2 : 0); }
 function shopPrice(ch){
   let p = priceOf(ch) - (hasRelic('halfShop') ? 1 : 0) - (cityFx().shopMinus || 0);
   if(synLv('a') >= 3) p -= 1;
@@ -2820,21 +3056,16 @@ function shopPrice(ch){
 }
 /* ---------- 羁绊统计 ---------- */
 function synTable(tiles){
+  // 名词/动词/形容词/长词：按字母区能拼出的该类词数量计；
+  // 稀有：按字母区里 J Q X Z 字母的张数计。
   const ts = tiles || state.hand;
-  const words = formableWords(ts);
-  const marks = {n:new Set(), v:new Set(), a:new Set(), l:new Set(), r:new Set()};
-  for(const w of words){
-    const tags = tagsOf(w);
-    if(!tags.length) continue;
-    const used = new Set();
-    for(const c of w){
-      const t = ts.find(x => x.ch === c && !used.has(x.id));
-      if(t) used.add(t.id);
+  const out = {n:0, v:0, a:0, l:0, r:0};
+  for(const w of formableWords(ts)){
+    for(const tag of tagsOf(w)){
+      if(tag !== 'r' && out[tag] != null) out[tag]++;
     }
-    tags.forEach(tag => { if(marks[tag]) used.forEach(id => marks[tag].add(id)); });
   }
-  const out = {};
-  SYN_KEYS.forEach(k => out[k] = marks[k].size);
+  out.r = ts.filter(t => 'jqxz'.indexOf(t.ch) >= 0).length;
   return out;
 }
 function refreshSyn(){ state.syn = synTable(state.hand); return state.syn; }
@@ -2925,7 +3156,7 @@ function buyTile(i){
   if(state.phase !== 'prep' || state.over) return;
   const s = state.shop[i];
   if(!s || s.sold) return;
-  if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张），先拼词腾位置。', true); return; }
+  if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张）。点选 1 张不想要的字母，点「换一张」换掉它，或等三合升星腾位置。', true); return; }
   if(state.gold < s.cost){ note('金币不够，「' + wordText(s.ch) + '」要 ' + s.cost + ' 金。', true); return; }
   state.gold -= s.cost;
   s.sold = true;
@@ -2950,18 +3181,37 @@ function usedTiles(word, tiles){
 }
 function comboStep(){ return 0.10 + (cityFx().comboStep || 0) + [0, 0.10, 0.20, 0.35][synLv('v')]; }
 function comboMult(){ return Math.min(2.2 + (cityFx().comboCap || 0), 1 + comboStep() * state.combo); }
-function damageOf(w, tiles){
-  if(!w || !DICT.has(w)) return 0;
+function damageParts(w, tiles){
+  if(!w || !isWord(w)) return null;
   const u = usedTiles(w, tiles);
   const sum = u ? u.reduce((a, t) => a + tileValue(t), 0) : letterSum(w);
+  const lenBonus = Math.max(0, w.length - 3) * 3;
   const flat = synLv('l') >= 2 ? 18 : synLv('l') >= 1 ? 8 : 0;
-  const base = sum + Math.max(0, w.length - 3) * 3 + flat;
-  let mult = comboMult() * (1 + [0, 0.15, 0.30, 0.50][synLv('n')]);
-  if(synLv('r') >= 2) mult *= 1.5;
-  if(owned('firstDouble') && state.hits === 0) mult *= 2;
-  if(cityFx().longMul && w.length >= 6) mult *= 1 + cityFx().longMul;
-  if(owned('pct')) mult *= 1.25;
-  return Math.max(1, Math.round(base * mult));
+  const base = sum + lenBonus + flat;
+  const mults = [];
+  const addMult = (label, v) => { if(v > 1) mults.push({label, v}); };
+  addMult('连击', comboMult());
+  addMult('名词羁绊', 1 + [0, 0.15, 0.30, 0.50][synLv('n')]);
+  if(synLv('r') >= 2) addMult('稀有羁绊', 1.5);
+  if(owned('firstDouble') && state.hits === 0) addMult('首击双倍', 2);
+  if(cityFx().longMul && w.length >= 6) addMult('长词城邦', 1 + cityFx().longMul);
+  if(owned('pct')) addMult('词力共鸣', 1.25);
+  const mult = mults.reduce((a, m) => a * m.v, 1);
+  return {sum, lenBonus, flat, base, mults, total: Math.max(1, Math.round(base * mult))};
+}
+function damageOf(w, tiles){
+  const p = damageParts(w, tiles);
+  return p ? p.total : 0;
+}
+function damageText(w, tiles){
+  const p = damageParts(w, tiles);
+  if(!p) return '';
+  let s = '面值 ' + p.sum;
+  if(p.lenBonus) s += ' + 长度 ' + p.lenBonus;
+  if(p.flat) s += ' + 长词羁绊 ' + p.flat;
+  s += ' = ' + p.base;
+  for(const m of p.mults) s += ' ×' + m.label + ' ' + m.v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return s + ' → ' + p.total;
 }
 
 /* ---------- 回合流程 ---------- */
@@ -2972,7 +3222,7 @@ function startRun(){
   state.over = false; state.won = false; state.battleLog = []; state.log = [];
   state.msg = ''; state.msgType = ''; state.shopMsg = ''; state.shopWarn = false;
   state.hintIdx = 0; state.last = null; state.newWords = []; state.combo = 0; state.hits = 0;
-  state.usedWords = []; state.totalDmg = 0;
+  state.usedWords = []; state.totalDmg = 0; state.hintUsed = 0;
   state.city = CITIES[rnd(CITIES.length)];
   state.gold += cityFx().gold || 0;
   const start = Math.max(7, tierCfg().hand - 4);
@@ -2994,12 +3244,13 @@ function beginRound(){
   state.enemy = makeEnemy(state.round);
   state.freeRolls = owned('freeRoll') ? 1 : 0;
   state.freeSwaps = owned('wildcard') ? 2 : 0;
+  state.hintUsed = 0;
 
-  const inc = 5 + (cityFx().income || 0) + Math.min(interestCap(), Math.floor(state.gold / 10)) + (owned('golden') ? 3 : 0);
+  const inc = 4 + (cityFx().income || 0) + Math.min(interestCap(), Math.floor(state.gold / 10)) + (owned('golden') ? 3 : 0);
   state.gold += inc;
 
-  if(owned('wildE')) state.hand.push({id: uid++, ch:'e', star:1});
-  for(let i = 0; i < (cityFx().freeTile || 0); i++) state.hand.push(randomTile());
+  if(owned('wildE')) grantTile({id: uid++, ch:'e', star:1});
+  for(let i = 0; i < (cityFx().freeTile || 0); i++) grantTile(randomTile());
   while(state.hand.length < 3) state.hand.push(randomTile());
   mergeTray();
   rollShop(false);
@@ -3011,7 +3262,7 @@ function startBattle(){
   if(state.phase !== 'prep' || state.over) return;
   if(state.hand.length < 3){ note('字母太少，先买几张。', true); return; }
   if(!formableWords(state.hand).length){ note('这手字母拼不出词，先买几张或换个字母。', true); return; }
-  state.phase = 'battle';
+  state.phase = 'battle'; state.selected = [];
   state.hits = 0; state.combo = 0; state.battleDmg = 0; state.usedWords = [];
   state.battleLog = []; state.selected = []; state.msg = ''; state.msgType = '';
   refreshSyn();
@@ -3027,9 +3278,12 @@ function currentWord(){
     .filter(Boolean).map(t => t.ch).join('');
 }
 function toggleSelect(id){
-  if(state.over || state.phase !== 'battle') return;
+  if(state.over || (state.phase !== 'battle' && state.phase !== 'prep')) return;
   const i = state.selected.indexOf(id);
-  if(i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
+  if(state.phase === 'prep'){
+    // 备战阶段单选：选中的字母用于「换一张」
+    state.selected = i >= 0 ? [] : [id];
+  } else if(i >= 0) state.selected.splice(i, 1); else state.selected.push(id);
   state.msg = ''; state.hintIdx = 0;
   render();
 }
@@ -3047,14 +3301,15 @@ function attack(){
   if(state.over || state.phase !== 'battle') return;
   const w = currentWord();
   if(w.length < 3){ note('至少拼 3 个字母。', true); return; }
-  if(!DICT.has(w)){ note('「' + wordText(w) + '」不在词库，换个拼法。', true); shakeSel(); breakCombo(); render(); return; }
+  if(!isWord(w)){ const near = nearWord(w); note('「' + wordText(w) + '」不在词库' + (near ? '，试试「' + wordText(near) + '」？' : '，换个拼法。'), true); shakeSel(); breakCombo(); render(); return; }
   if(state.usedWords.indexOf(w) >= 0){ note('「' + wordText(w) + '」本回合已经打过了，换个词。', true); shakeSel(); return; }
   const gate = TRAITS[state.enemy.trait].gate(w);
   if(gate){ note(gate, true); shakeSel(); breakCombo(); render(); return; }
 
   let fresh = false;
-  if(!CODEX.has(w)){
-    CODEX.add(w); saveCodex();
+  const base = baseForm(w);
+  if(base && !CODEX.has(base)){
+    CODEX.add(base); saveCodex();
     const bonus = cityFx().codexGold || 1;
     state.gold += bonus; state.newWords.push(w); fresh = true;
     pushLog('学会新词 <b>' + wordText(w) + '</b>（+' + bonus + ' 金）');
@@ -3062,7 +3317,7 @@ function attack(){
 
   const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
   const dmg = damageOf(w, selTiles);
-  const pierce = synLv('r') >= 1 || owned('pierce') ||
+  const pierce = synLv('r') >= 1 ||
     (state.enemy.trait === 'rareArmor' && /[jqxz]/.test(w));
   const armor = Math.max(0, state.enemy.armor - (owned('pierce') ? 3 : 0));
   const eff = pierce ? 0 : armor;
@@ -3101,8 +3356,31 @@ function checkStuck(){
   loseRound();
 }
 
+function grantTile(t){
+  // 赠送字母不超上限：满格时按出售价折算成金币
+  if(state.hand.length < cap()){ state.hand.push(t); return true; }
+  const g = sellPrice(t);
+  state.gold += g;
+  pushLog('字母区已满，赠送的字母折算成 ' + g + ' 金。');
+  return false;
+}
+function sellPrice(t){ return (t.star || 1) >= 9 ? 6 : (t.star || 1) > 1 ? 3 : 1; }
+function sellOne(){
+  if(state.over || state.phase !== 'prep') return;
+  if(state.selected.length !== 1){ note('选中 1 张字母再出售。', true); return; }
+  if(state.hand.length <= 3){ note('字母太少，不能再卖了。', true); return; }
+  const i = state.hand.findIndex(t => t.id === state.selected[0]);
+  if(i < 0) return;
+  const t = state.hand[i];
+  const price = sellPrice(t);
+  state.hand.splice(i, 1);
+  state.gold += price;
+  state.selected = [];
+  refreshSyn();
+  note('卖掉 <b>' + wordText(t.ch) + '</b>，+' + price + ' 金。');
+}
 function swapOne(){
-  if(state.over || state.phase !== 'battle') return;
+  if(state.over || (state.phase !== 'battle' && state.phase !== 'prep')) return;
   if(state.selected.length !== 1){ note('选中 1 张字母再换。', true); return; }
   const freeUse = state.freeSwaps > 0;
   const gate = TRAITS[state.enemy.trait].gate;
@@ -3128,6 +3406,9 @@ function hint(){
     .map(w => ({w, dmg: damageOf(w)}))
     .sort((a, b) => b.dmg - a.dmg || b.w.length - a.w.length || (a.w < b.w ? -1 : 1));
   if(!list.length){ note('这手字母拼不出能打它的词，换几张试试。', true); return; }
+  if(state.hintUsed > 0 && state.gold < 2){ note('本回合免费提示已用完，再提示要 2 金，金币不够。', true); return; }
+  if(state.hintUsed > 0) state.gold -= 2;
+  state.hintUsed++;
   const extra = Math.min(synLv('a') >= 2 ? 2 : 1, list.length);
   const start = state.hintIdx % list.length;
   const shown = [];
@@ -3186,7 +3467,7 @@ function settleHtml(st){
 }
 function showSettle(st){
   const nxt = ROSTER[state.round - 1];
-  const next = nxt ? '下一场：' + nxt.name + '（' + nxt.hp + ' 血 · 护甲 ' + nxt.armor + '）' : '';
+  const next = nxt ? '下一场：' + nxt.name + '（' + makeEnemy(state.round).hp + ' 血 · 护甲 ' + nxt.armor + '）' : '';
   openWin(st.fail ? '第 ' + st.round + ' 回合没打穿' : '第 ' + st.round + ' 回合通过',
     (st.fail ? '扣 1 颗心，还剩 ' + state.hearts + ' 颗。' : '对手被拼碎了。') + (next ? ' ' + next : ''),
     settleHtml(st),
@@ -3236,7 +3517,7 @@ function showRelicPick(st){
     pushLog('获得遗物 <b>' + r.name + '</b>：' + r.desc);
     if(r.id === 'keepStar'){
       const ch = Object.keys(COUNTS)[rnd(26)];
-      state.hand.push({id: uid++, ch, star: 3});
+      grantTile({id: uid++, ch, star: 3});
     }
     el('win').classList.remove('open');
     beginRound();
@@ -3283,7 +3564,7 @@ function runWin(){
     '八回合通关：' + (state.totalDmg || 0) + ' 点总伤害，' + CODEX.size + ' 个词入库。',
     '<div class="settle">' +
       '<div class="r"><span>剩余生命</span><b>' + '♥'.repeat(Math.max(0, state.hearts)) + '</b></div>' +
-      '<div class="r"><span>获得遗物</span><b>' + state.relics.length + ' 件</b></div>' +
+      '<div class="r"><span>遗物 / 海克斯</span><b>' + state.relics.length + ' 件 / ' + state.hexes.length + ' 件</b></div>' +
       '<div class="r"><span>剩余金币</span><b>' + state.gold + '</b></div>' +
     '</div>' + newWordChips(),
     [{label:'再来一局', cls:'primary', fn: startRun}]);
@@ -3295,7 +3576,7 @@ function runOver(){
     '你走到第 ' + state.round + ' 回合，' + CODEX.size + ' 个词入库。',
     '<div class="settle">' +
       '<div class="r"><span>总伤害</span><b>' + (state.totalDmg || 0) + '</b></div>' +
-      '<div class="r"><span>获得遗物</span><b>' + state.relics.length + ' 件</b></div>' +
+      '<div class="r"><span>遗物 / 海克斯</span><b>' + state.relics.length + ' 件 / ' + state.hexes.length + ' 件</b></div>' +
     '</div>' + newWordChips(),
     [{label:'再开一局', cls:'primary', fn: startRun}]);
 }
@@ -3361,12 +3642,12 @@ function render(){
     const r = state.round + k;
     if(r > MAX_ROUND) return '<div class="nextbox"><b>—</b>已无后续对手</div>';
     const x = ROSTER[r - 1];
-    return `<div class="nextbox"><b>${r === MAX_ROUND ? 'Boss · ' : ''}${x.name}</b>${x.hp} 血 · 护甲 ${x.armor}<br>${TRAITS[x.trait].label}</div>`;
+    return `<div class="nextbox"><b>${r === MAX_ROUND ? 'Boss · ' : ''}${x.name}</b>${makeEnemy(r).hp} 血 · 护甲 ${x.armor}<br>${TRAITS[x.trait].label}</div>`;
   }).join('');
 
   /* 拼写台 */
   const w = currentWord();
-  const valid = w.length >= 3 && DICT.has(w);
+  const valid = w.length >= 3 && isWord(w);
   const selTiles = state.selected.map(id => state.hand.find(t => t.id === id)).filter(Boolean);
   const preview = valid ? damageOf(w, selTiles) : 0;
   el('slotbar').innerHTML = (state.selected.length
@@ -3380,7 +3661,7 @@ function render(){
     const gate = TRAITS[state.enemy.trait].gate(w);
     glBox.className = 'glossline on';
     glBox.innerHTML = `<span class="gw">${wordText(w)}</span><span class="gd">${glossOf(w) || '暂无释义'}</span>` +
-      `<span class="gs">${preview} 伤害</span>` +
+      `<span class="gs">${preview} 伤害</span><span class="gd">${damageText(w, selTiles)}</span>` +
       (gate ? `<span class="gs" style="color:#B2410F">${gate}</span>` : '');
   } else if(state.last){
     glBox.className = 'glossline on';
@@ -3402,7 +3683,7 @@ function render(){
       `<span class="ch">${wordText(t.ch)}</span><span class="pt">${tileValue(t)}</span></button>`;
   }).join('');
   el('handHint').innerHTML = state.hand.length + ' / ' + cap() + ' 张' +
-    (prep ? ' · 同字母 3 张自动合成金星' : ' · 字母不消耗，但同一个词每回合只能打一次');
+    (prep ? ' · 同字母 3 张自动合成金星 · 点选 1 张可换字母' : ' · 字母不消耗，但同一个词每回合只能打一次');
 
   /* 战报 */
   el('battleLog').innerHTML = state.battleLog.length
@@ -3424,17 +3705,14 @@ function render(){
 
   /* 羁绊 */
   el('syn').innerHTML = SYN_KEYS.map(k => {
-    const v = synCount(k), lv = synLv(k), th = SYN[k].th, mx = th[th.length - 1];
-    const pips = [];
-    for(let i = 0; i < mx; i++){
-      const cls = i < v ? (lv > 0 ? 'act' : 'on') : '';
-      pips.push(`<i class="${cls}"></i>`);
-    }
+    const v = synCount(k), lv = synLv(k), th = SYN[k].th;
+    const pips = th.map((t, i) => `<i class="${i < lv ? 'act' : ''}"></i>`).join('');
+    const prog = lv >= th.length ? v + ' · 满档' : v + '/' + th[lv];
     return `<div class="synrow${lv ? ' on' : ''}"><span class="nm">${SYN[k].label}</span>` +
-      `<span class="pips">${pips.join('')}</span>` +
-      `<span class="lv">${v}${lv ? ' · ' + SYN[k].fx[lv - 1] : ''}</span></div>`;
+      `<span class="pips">${pips}</span>` +
+      `<span class="lv">${prog}${lv ? ' · ' + SYN[k].fx[lv - 1] : ''}</span></div>`;
   }).join('');
-  el('synNote').textContent = '按字母区可拼出的词计算';
+  el('synNote').textContent = '按可拼出的该类词数量计';
 
   /* 遗物 */
   el('relics').innerHTML = state.relics.length
@@ -3463,6 +3741,9 @@ function render(){
   el('btnPlay').disabled = state.over || !battle || state.selected.length < 3;
   el('btnClear').disabled = state.over || !battle || state.selected.length === 0;
   el('btnSwap').disabled = state.over || !battle || state.selected.length !== 1;
+  el('btnSwapPrep').disabled = state.over || !prep || state.selected.length !== 1;
+  el('btnSellPrep').disabled = state.over || !prep || state.selected.length !== 1;
+  el('btnHint').textContent = state.hintUsed > 0 ? '提示 2g' : '提示';
   el('btnHint').disabled = state.over || !battle;
   el('btnStart').disabled = state.over || !prep;
   el('btnReroll').disabled = state.over || !prep;
@@ -3501,6 +3782,8 @@ document.addEventListener('click', ev => {
 el('btnPlay').addEventListener('click', attack);
 el('btnClear').addEventListener('click', clearSel);
 el('btnSwap').addEventListener('click', swapOne);
+el('btnSwapPrep').addEventListener('click', swapOne);
+el('btnSellPrep').addEventListener('click', sellOne);
 el('btnHint').addEventListener('click', hint);
 el('btnStart').addEventListener('click', startBattle);
 el('btnReroll').addEventListener('click', reroll);
@@ -3519,6 +3802,20 @@ el('btnCloseRules2').addEventListener('click', () => el('modal').classList.remov
 el('modal').addEventListener('click', ev => { if(ev.target === el('modal')) el('modal').classList.remove('open'); });
 
 document.addEventListener('keydown', ev => {
+  if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if(el('modal').classList.contains('open')){
+    if(ev.key === 'Escape') el('modal').classList.remove('open');
+    return;
+  }
+  if(/^[a-zA-Z]$/.test(ev.key) && !state.over && (state.phase === 'battle' || state.phase === 'prep')){
+    const ch = ev.key.toLowerCase();
+    const cand = state.hand
+      .filter(t => t.ch === ch && state.selected.indexOf(t.id) < 0)
+      .sort((a, b) => tileValue(b) - tileValue(a))[0];
+    if(cand){ ev.preventDefault(); toggleSelect(cand.id); }
+    else if(state.phase === 'battle') note('字母区没有「' + wordText(ch) + '」。', true);
+    return;
+  }
   if(ev.key === 'Escape') el('modal').classList.remove('open');
   else if(ev.key === 'Enter' && state.phase === 'battle' && !el('btnPlay').disabled){
     ev.preventDefault();
