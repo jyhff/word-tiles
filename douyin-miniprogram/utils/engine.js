@@ -1,8 +1,10 @@
 /* 词灵牌局 · 游戏引擎（无 DOM 依赖，供抖音小程序页面调用） */
-const { WORDS, GLOSS_RAW } = require('./words.js');
+const { WORDS, GLOSS_RAW, BIG_WORDS } = require('./words.js');
 
 const DICT = new Set(WORDS.trim().split(/\s+/));
-const ALL_WORDS = [...DICT];
+const ALL_WORDS = [...DICT]; // 核心词库（带中文释义）：释义/羁绊/词库进度按它算
+const BIG_DICT = new Set(BIG_WORDS.trim().split(/\s+/)); // 大词库：真词能不能打按它算，乱拼字母串不算词
+const DICT_SIZE = BIG_DICT.size;
 
 const GLOSS = {};
 GLOSS_RAW.trim().split('\n').forEach(line => {
@@ -14,9 +16,14 @@ function glossOf(w){ if(GLOSS[w]) return GLOSS[w]; const b = INFLECT[w]; return 
 const INFLECT = {};
 (function(){
   const irregular = {go:1, child:1, man:1, woman:1, foot:1, tooth:1, sheep:1, fish:1, mouse:1, person:1, life:1, knife:1, wife:1, wolf:1, leaf:1};
-  const add = (f, b) => { if(f.length >= 3 && f.length <= 9 && !DICT.has(f) && !INFLECT[f]) INFLECT[f] = b; };
+  // 功能词不生成变形，避免 THATER 这类假词
+  const stop = {that:1, this:1, these:1, those:1, there:1, here:1, what:1, which:1, who:1, whom:1, whose:1, when:1, where:1, why:1, how:1,
+    all:1, any:1, some:1, none:1, each:1, every:1, other:1, another:1, same:1, own:1, more:1, most:1, much:1, many:1, few:1, less:1, least:1,
+    than:1, then:1, them:1, they:1, their:1, with:1, from:1, into:1, over:1, under:1, about:1, after:1, before:1, between:1, through:1,
+    very:1, just:1, only:1, also:1, even:1, still:1, already:1, always:1, never:1, often:1, once:1, twice:1, both:1, either:1, neither:1};
+  const add = (f, b) => { if(f.length >= 3 && f.length <= 10 && !DICT.has(f) && !INFLECT[f]) INFLECT[f] = b; };
   for(const b of ALL_WORDS){
-    if(irregular[b]) continue;
+    if(irregular[b] || stop[b]) continue;
     const m = /^([a-z\/]+)\./.exec(GLOSS[b] || '');
     const ps = m ? m[1].split('/') : [];
     const isN = ps.indexOf('n') >= 0;
@@ -43,9 +50,19 @@ const INFLECT = {};
     }
   }
 })();
-const FORM_WORDS = ALL_WORDS.concat(Object.keys(INFLECT));
+const FORM_WORDS = [...BIG_DICT].concat(Object.keys(INFLECT).filter(w => !BIG_DICT.has(w)));
+const CORE_FORM_WORDS = ALL_WORDS.concat(Object.keys(INFLECT));
+// 每个词的字母计数预计算，拼词扫描快一些
+function wordPairs(w){
+  const m = {};
+  for(const c of w) m[c] = (m[c] || 0) + 1;
+  return Object.keys(m).map(c => [c.charCodeAt(0) - 97, m[c]]);
+}
+const FORM_PAIRS = FORM_WORDS.map(wordPairs);
+const CORE_PAIRS = CORE_FORM_WORDS.map(wordPairs);
+// 核心词原形：只有核心词（及其变形）记词库、给新词金币；大词库生僻词能打但不刷金
 function baseForm(w){ return DICT.has(w) ? w : (INFLECT[w] || null); }
-function isWord(w){ return !!baseForm(w); }
+function isWord(w){ return BIG_DICT.has(w) || !!INFLECT[w]; }
 function nearWord(w){
   for(const c of ALL_WORDS){
     if(Math.abs(c.length - w.length) > 1) continue;
@@ -66,11 +83,11 @@ function nearWord(w){
 const VAL = {a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
 const COUNTS = {a:9,b:2,c:2,d:4,e:12,f:2,g:3,h:2,i:9,j:1,k:1,l:4,m:2,n:6,o:8,p:2,q:1,r:6,s:4,t:6,u:4,v:2,w:2,x:1,y:2,z:1};
 
-const TIERS = {
-  starter:{label:'入门', hand:14, slots:5},
-  core:   {label:'进阶', hand:12, slots:5},
-  hard:   {label:'挑战', hand:12, slots:4}
-};
+/* 单一模式（无难度档）：字母区 14 张、商店 5 格、词灵血量 ×0.95 */
+const HAND_CAP = 14;
+const SHOP_SLOTS = 5;
+const HP_SCALE = 0.95;
+const LETTER_MAX = 3; // 每种字母在字母区最多 3 张（不分星级）
 const MAX_ROUND = 8;
 const START_GOLD = 8;
 const MAX_HEARTS = 3;
@@ -92,11 +109,11 @@ function storeSet(k, v){
 
 /* ---------- 设置 ---------- */
 function loadSettings(){
-  const s = {tier:'core', case:'upper'};
+  const s = {case:'upper'};
   try{
     const raw = storeGet('wordTilesSettings');
     const o = typeof raw === 'string' ? JSON.parse(raw || 'null') : raw;
-    if(o && TIERS[o.tier]) s.tier = o.tier;
+    // 旧存档里的 tier（难度）直接忽略
     if(o && (o.case === 'upper' || o.case === 'lower')) s.case = o.case;
   }catch(e){}
   return s;
@@ -128,15 +145,36 @@ function canForm(tiles, w){
   }
   return true;
 }
-let _fSig = null, _fList = [];
-function formableWords(tiles){
-  const sig = tiles.map(t => t.ch).join('|');
-  if(tiles === state.hand && sig === _fSig) return _fList;
-  const out = [];
-  for(const w of FORM_WORDS){
-    if(w.length <= tiles.length && canForm(tiles, w)) out.push(w);
+let _fSig = null, _fList = [], _cSig = null, _cList = [];
+function tileCounts(tiles){
+  const cnt = new Uint8Array(26);
+  for(const t of tiles) cnt[t.ch.charCodeAt(0) - 97]++;
+  return cnt;
+}
+function scanWords(words, pairs, tiles){
+  const cnt = tileCounts(tiles), out = [];
+  for(let i = 0; i < words.length; i++){
+    const w = words[i];
+    if(w.length > tiles.length) continue;
+    let ok = true;
+    for(const p of pairs[i]){ if(cnt[p[0]] < p[1]){ ok = false; break; } }
+    if(ok) out.push(w);
   }
+  return out;
+}
+function formableWords(tiles){
+  const sig = tiles.map(t => t.ch).sort().join('');
+  if(tiles === state.hand && sig === _fSig) return _fList;
+  const out = scanWords(FORM_WORDS, FORM_PAIRS, tiles);
   if(tiles === state.hand){ _fSig = sig; _fList = out; }
+  return out;
+}
+// 羁绊只按核心词计，避免大词库把计数撑爆
+function coreFormableWords(tiles){
+  const sig = tiles.map(t => t.ch).sort().join('');
+  if(tiles === state.hand && sig === _cSig) return _cList;
+  const out = scanWords(CORE_FORM_WORDS, CORE_PAIRS, tiles);
+  if(tiles === state.hand){ _cSig = sig; _cList = out; }
   return out;
 }
 function priceOf(ch){
@@ -197,7 +235,6 @@ const ROSTER = [
   {name:'词灵·幽影', sigil:'影', hp:340, armor:5, trait:'long6'},
   {name:'词灵王',   sigil:'王', hp:420, armor:8, trait:'rareArmor', boss:true}
 ];
-const TIER_HP = {starter:0.95, core:1, hard:1.15};
 
 /* ---------- 遗物 ---------- */
 const RELICS = [
@@ -269,13 +306,12 @@ let changeCb = null;
 function onChange(cb){ changeCb = cb; }
 function emit(){ if(changeCb) changeCb(); }
 
-function tierCfg(){ return TIERS[settings.tier]; }
 function cityFx(){ return state.city ? state.city.fx : {}; }
 function owned(id){ return state.relics.indexOf(id) >= 0 || state.hexes.indexOf(id) >= 0; }
 function hasRelic(id){ return state.relics.indexOf(id) >= 0; }
-function cap(){ return tierCfg().hand + (owned('moreHand') ? 2 : 0); }
+function cap(){ return HAND_CAP + (owned('moreHand') ? 2 : 0); }
 function hitsPerRound(){ return 4 + (owned('fourth') ? 1 : 0) + (cityFx().hits || 0); }
-function shopSlots(){ return tierCfg().slots; }
+function shopSlots(){ return SHOP_SLOTS; }
 function interestCap(){ return 2 + (hasRelic('interest') ? 2 : 0); }
 function shopPrice(ch){
   let p = priceOf(ch) - (hasRelic('halfShop') ? 1 : 0) - (cityFx().shopMinus || 0);
@@ -285,11 +321,11 @@ function shopPrice(ch){
 
 /* ---------- 羁绊统计 ---------- */
 function synTable(tiles){
-  // 名词/动词/形容词/长词：按字母区能拼出的该类词数量计；
+  // 名词/动词/形容词/长词：按字母区能拼出的该类核心词数量计（大词库不计）；
   // 稀有：按字母区里 J Q X Z 字母的张数计。
   const ts = tiles || state.hand;
   const out = {n:0, v:0, a:0, l:0, r:0};
-  for(const w of formableWords(ts)){
+  for(const w of coreFormableWords(ts)){
     for(const tag of tagsOf(w)){
       if(tag !== 'r' && out[tag] != null) out[tag]++;
     }
@@ -309,19 +345,28 @@ function synLv(k){
 /* ---------- 词灵 ---------- */
 function makeEnemy(round){
   const b = ROSTER[round - 1];
-  const scale = (TIER_HP[settings.tier] || 1) * (1 + (cityFx().hpMul || 0));
+  const scale = HP_SCALE * (1 + (cityFx().hpMul || 0));
   const hp = Math.round(b.hp * scale);
   return {name:b.name, sigil:b.sigil, max:hp, hp:hp, armor:b.armor, trait:b.trait, boss:!!b.boss};
 }
-function randomTile(){
-  const keys = Object.keys(COUNTS);
+function letterCount(ch, tiles){
+  return (tiles || state.hand).filter(t => t.ch === ch).length;
+}
+function letterCapped(ch, tiles){ return letterCount(ch, tiles) >= LETTER_MAX; }
+function sortHand(){
+  state.hand.sort((a, b) => a.ch < b.ch ? -1 : a.ch > b.ch ? 1 : ((b.star || 1) - (a.star || 1)));
+}
+// 随机字母避开已满 3 张的字母；excludeId 为换牌时被换掉的那张（不计入上限）
+function randomTile(excludeId){
+  const pool = excludeId == null ? state.hand : state.hand.filter(t => t.id !== excludeId);
+  const keys = Object.keys(COUNTS).filter(ch => !letterCapped(ch, pool));
   const total = keys.reduce((a, k) => a + COUNTS[k], 0);
   let r = rnd(total);
   for(const ch of keys){
     r -= COUNTS[ch];
     if(r < 0) return {id: uid++, ch, star:1};
   }
-  return {id: uid++, ch:'e', star:1};
+  return {id: uid++, ch: keys[0] || 'e', star:1};
 }
 function pushLog(t){
   state.log.unshift('R' + state.round + ' · ' + t);
@@ -353,8 +398,8 @@ function mergeTray(){
     state.hand.push({id: uid++, ch, star: st * 3, fresh: true});
     stars.push({ch, star: st * 3});
   }
+  sortHand();
   if(stars.length){
-    state.hand.sort((a, b) => a.ch < b.ch ? -1 : a.ch > b.ch ? 1 : (a.star - b.star));
     stars.forEach(s => pushLog('合出 ' + wordText(s.ch) + ' 金星（面值 ' + s.star + ' 倍）'));
   }
   refreshSyn();
@@ -367,7 +412,7 @@ function rollShop(force){
   const next = [];
   for(let i = 0; i < shopSlots(); i++){
     const old = keep ? state.shop[i] : null;
-    if(old && !old.sold){ next.push({ch: old.ch, cost: old.cost, sold: false}); continue; }
+    if(old && !old.sold && !letterCapped(old.ch)){ next.push({ch: old.ch, cost: old.cost, sold: false}); continue; }
     const t = randomTile();
     next.push({ch: t.ch, cost: shopPrice(t.ch), sold: false});
   }
@@ -386,6 +431,7 @@ function buyTile(i){
   const s = state.shop[i];
   if(!s || s.sold) return;
   if(state.hand.length >= cap()){ note('字母区已满（' + cap() + ' 张）。点选 1 张不想要的字母，点「换一张」换掉它，或等三合升星腾位置。', true); return; }
+  if(letterCapped(s.ch)){ note('「' + wordText(s.ch) + '」已经有 ' + LETTER_MAX + ' 张了，每种字母最多 ' + LETTER_MAX + ' 张。卖掉或换掉一张再买。', true); return; }
   if(state.gold < s.cost){ note('金币不够，「' + wordText(s.ch) + '」要 ' + s.cost + ' 金。', true); return; }
   state.gold -= s.cost;
   s.sold = true;
@@ -402,23 +448,38 @@ function toggleLock(){
 }
 
 /* ---------- 伤害 ---------- */
-function usedTiles(word, tiles){
-  const pool = (tiles || state.hand).slice().sort((a, b) => tileValue(b) - tileValue(a));
-  const used = [];
-  for(const c of word){
-    const i = pool.findIndex(t => t.ch === c);
-    if(i < 0) return null;
-    used.push(pool[i]); pool.splice(i, 1);
+let _tvKey = null, _tvMap = null;
+function tileValueSums(tiles){
+  const ts = tiles || state.hand;
+  const key = ts.map(t => t.id + ':' + t.ch + (t.star || 1)).join('|') + (owned('star') ? '|S' : '');
+  if(key === _tvKey) return _tvMap;
+  const m = {};
+  for(const t of ts) (m[t.ch] = m[t.ch] || []).push(tileValue(t));
+  for(const ch in m){
+    m[ch].sort((a, b) => b - a);
+    for(let i = 1; i < m[ch].length; i++) m[ch][i] += m[ch][i - 1]; // 前缀和：用 k 张该字母的面值和
   }
-  return used;
+  _tvKey = key; _tvMap = m;
+  return m;
+}
+function usedTileSum(word, tiles){
+  const m = tileValueSums(tiles), need = {};
+  for(const c of word) need[c] = (need[c] || 0) + 1;
+  let sum = 0;
+  for(const c in need){
+    const arr = m[c];
+    if(!arr || arr.length < need[c]) return null;
+    sum += arr[need[c] - 1];
+  }
+  return sum;
 }
 function comboStep(){ return 0.10 + (cityFx().comboStep || 0) + [0, 0.10, 0.20, 0.35][synLv('v')]; }
 function comboMult(){ return Math.min(2.2 + (cityFx().comboCap || 0), 1 + comboStep() * state.combo); }
 function damageParts(w, tiles){
   if(!w || !isWord(w)) return null;
-  const u = usedTiles(w, tiles);
-  const sum = u ? u.reduce((a, t) => a + tileValue(t), 0) : letterSum(w);
-  const lenBonus = Math.max(0, w.length - 3) * 3;
+  const u = usedTileSum(w, tiles);
+  const sum = u == null ? letterSum(w) : u;
+  const lenBonus = Math.max(0, Math.min(w.length, 9) - 3) * 3; // 长度加成封顶 9 字母
   const flat = synLv('l') >= 2 ? 18 : synLv('l') >= 1 ? 8 : 0;
   const base = sum + lenBonus + flat;
   const mults = [];
@@ -522,14 +583,14 @@ function startRun(){
   state.usedWords = []; state.totalDmg = 0; state.hintUsed = 0; state.modal = null;
   state.city = CITIES[rnd(CITIES.length)];
   state.gold += cityFx().gold || 0;
-  const start = Math.max(7, tierCfg().hand - 4);
+  const start = HAND_CAP - 4;
   for(let i = 0; i < start; i++) state.hand.push(randomTile());
   mergeTray();
   state.enemy = makeEnemy(1);
   state.freeRolls = owned('freeRoll') ? 1 : 0;
   state.freeSwaps = owned('wildcard') ? 2 : 0;
   rollShop(true);
-  pushLog('牌局开始：' + tierCfg().label + '档 · 城邦「' + state.city.name + '」，' + state.gold + ' 金、' + state.hand.length + ' 张字母。');
+  pushLog('牌局开始：城邦「' + state.city.name + '」，' + state.gold + ' 金、' + state.hand.length + ' 张字母。');
   const m = makeHexModal();
   if(m) state.modal = m;
   emit();
@@ -663,11 +724,12 @@ function checkStuck(){
 }
 
 function grantTile(t){
-  // 赠送字母不超上限：满格时按出售价折算成金币
-  if(state.hand.length < cap()){ state.hand.push(t); return true; }
+  // 赠送字母不超上限：字母区满格、或该字母已满 3 张时，按出售价折算成金币
+  if(state.hand.length < cap() && !letterCapped(t.ch)){ state.hand.push(t); sortHand(); return true; }
   const g = sellPrice(t);
   state.gold += g;
-  pushLog('字母区已满，赠送的字母折算成 ' + g + ' 金。');
+  pushLog((state.hand.length >= cap() ? '字母区已满' : '「' + wordText(t.ch) + '」已满 ' + LETTER_MAX + ' 张') +
+    '，赠送的字母折算成 ' + g + ' 金。');
   return false;
 }
 function sellPrice(t){ return (t.star || 1) >= 9 ? 6 : (t.star || 1) > 1 ? 3 : 1; }
@@ -697,7 +759,7 @@ function swapOne(){
   if(i < 0) return;
   if(freeUse) state.freeSwaps -= 1;
   else if(!rescue) state.gold -= 1;
-  state.hand[i] = randomTile();
+  state.hand[i] = randomTile(id);
   state.selected = []; state.hintIdx = 0; state.hintIds = [];
   breakCombo();
   mergeTray();
@@ -809,7 +871,8 @@ function pick(kind, id){
     state.relics.push(id);
     pushLog('获得遗物 ' + r.name + '：' + r.desc);
     if(r.id === 'keepStar'){
-      const ch = Object.keys(COUNTS)[rnd(26)];
+      const pool = Object.keys(COUNTS).filter(c => !letterCapped(c));
+      const ch = pool.length ? pool[rnd(pool.length)] : Object.keys(COUNTS)[rnd(26)];
       grantTile({id: uid++, ch, star: 3});
     }
     state.modal = null;
@@ -828,12 +891,6 @@ function pick(kind, id){
 }
 
 /* ---------- 设置 ---------- */
-function setTier(t){
-  if(!TIERS[t]) return;
-  settings.tier = t;
-  saveSettings();
-  startRun();
-}
 function setCase(c){
   if(c !== 'upper' && c !== 'lower') return;
   settings.case = c;
@@ -842,12 +899,12 @@ function setCase(c){
 }
 
 module.exports = {
-  DICT, ALL_WORDS, glossOf, isWord, baseForm, VAL, COUNTS, TIERS, MAX_ROUND, START_GOLD, MAX_HEARTS,
-  SYN, SYN_KEYS, TRAITS, ROSTER, RELICS, CITIES, HEXES, HEX_TIER, TIER_HP,
+  DICT, ALL_WORDS, BIG_DICT, DICT_SIZE, LETTER_MAX, glossOf, isWord, baseForm, VAL, COUNTS, MAX_ROUND, START_GOLD, MAX_HEARTS,
+  SYN, SYN_KEYS, TRAITS, ROSTER, RELICS, CITIES, HEXES, HEX_TIER,
   settings, state, CODEX,
   onChange, startRun, beginRound, startBattle, toggleSelect, deselectOrd, clearSel,
   attack, swapOne, sellOne, hint, reroll, buyTile, toggleLock, modalAction, pick,
-  setTier, setCase, wordText, formableWords, damageOf, currentWord, tileValue,
+  setCase, wordText, formableWords, coreFormableWords, damageOf, currentWord, tileValue,
   synLv, synCount, comboMult, hitsPerRound, cap, shopSlots, owned, cityFx,
-  damageParts, damageText, makeEnemy
+  damageParts, damageText, makeEnemy, letterCount, letterCapped, grantTile, sortHand
 };

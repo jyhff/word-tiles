@@ -181,6 +181,12 @@
 
 /* ---------- 字母区 ---------- */
 .hand { display: flex; flex-wrap: wrap; }
+.lgroup {
+  display: flex; padding: 8rpx; margin: 0 12rpx 12rpx 0;
+  border: 3rpx solid #D3D3DC; border-radius: 20rpx; background: #F8F8FA;
+}
+.lgroup .ltile { margin: 0 6rpx 0 0; }
+.lgroup .ltile:last-child { margin-right: 0; }
 .ltile {
   position: relative; width: 86rpx; height: 108rpx; flex-shrink: 0;
   border: 2rpx solid #D3D3DC; border-radius: 16rpx; background: #fff;

@@ -134,11 +134,13 @@
   <view class="card">
     <view class="zone-hd">字母区 <text class="em">{{handHint}}</text></view>
     <view class="hand">
-      <view class="ltile {{item.sel ? 'sel' : ''}} {{item.gold ? 'gold' : ''}} {{item.hint ? 'hint' : ''}}" tt:for="{{hand}}" tt:key="id" data-id="{{item.id}}" bindtap="onTile">
-        <text class="ord" tt:if="{{item.sel}}">{{item.ord}}</text>
-        <text class="st" tt:if="{{item.gold}}">{{item.star}}</text>
-        <text class="ch">{{item.ch}}</text>
-        <text class="pt">{{item.pt}}</text>
+      <view class="lgroup" tt:for="{{handGroups}}" tt:for-item="g" tt:key="k">
+        <view class="ltile {{item.sel ? 'sel' : ''}} {{item.gold ? 'gold' : ''}} {{item.hint ? 'hint' : ''}}" tt:for="{{g.tiles}}" tt:key="id" data-id="{{item.id}}" bindtap="onTile">
+          <text class="ord" tt:if="{{item.sel}}">{{item.ord}}</text>
+          <text class="st" tt:if="{{item.gold}}">{{item.star}}</text>
+          <text class="ch">{{item.ch}}</text>
+          <text class="pt">{{item.pt}}</text>
+        </view>
       </view>
     </view>
   </view>
@@ -162,7 +164,7 @@
     <view class="kv"><text>剩余攻击</text><text class="kv-b">{{stats.hits}}</text></view>
     <view class="kv"><text>连击倍率</text><text class="kv-b">{{stats.combo}}</text></view>
     <view class="kv"><text>上词</text><text class="kv-b">{{stats.last}}</text></view>
-    <view class="kv"><text>词库进度</text><text class="kv-b">{{stats.codex}}</text></view>
+    <view class="kv"><text>核心词库进度</text><text class="kv-b">{{stats.codex}}</text></view>
     <view class="msg {{sideMsgWarn ? 'warn' : ''}}" tt:if="{{sideMsg}}">{{sideMsg}}</view>
   </view>
 
@@ -199,14 +201,6 @@
   <!-- 设置 -->
   <view class="card">
     <view class="card-hd"><text>设置</text><text class="card-tag">{{poolInfo}}</text></view>
-    <view class="setrow">
-      <text class="set-lab">难度</text>
-      <view class="seg">
-        <view class="seg-btn {{tierSel.starter ? 'on' : ''}}" data-v="starter" bindtap="onTier">入门</view>
-        <view class="seg-btn {{tierSel.core ? 'on' : ''}}" data-v="core" bindtap="onTier">进阶</view>
-        <view class="seg-btn {{tierSel.hard ? 'on' : ''}}" data-v="hard" bindtap="onTier">挑战</view>
-      </view>
-    </view>
     <view class="setrow">
       <text class="set-lab">大小写</text>
       <view class="seg">
@@ -286,13 +280,13 @@
           <view class="rule-p">过关奖励：金币 +3，并在第 3、6 回合通关后三选一拿遗物。</view>
 
           <view class="rule-h">2. 备战：商店与三合升星</view>
-          <view class="rule-p">商店每回合刷新一排字母（挑战档 4 格，其余 5 格），价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区有上限（入门 14 张、进阶/挑战 12 张），买满后可以换掉一张不想要的字母，或等三合升星腾位置。换牌方法：备战或战斗时先点选 1 张字母，再点「换一张」（1 金，拼不出词时免费）。</view>
+          <view class="rule-p">商店每回合刷新一排字母（5 格），价格看面值：1 分字母 1 金，2–3 分 2 金，4 分以上 3 金。刷新 2 金，锁定免费（锁定后下次刷新不变）。字母区上限 14 张，相同字母会放一起框起来，每种字母最多 3 张（不分星级），已满 3 张的字母买不了，商店也不会再刷它；买满后可以换掉或卖掉一张不想要的字母，或等三合升星腾位置。换牌方法：备战或战斗时先点选 1 张字母，再点「换一张」（1 金，拼不出词时免费）。</view>
           <view class="rule-p">三合升星：字母区里凑齐 3 张相同字母，自动合成 1 张金星字母，它算 3 张牌、面值 ×3（比如金星 E 是 3 分，金星 Q 是 30 分），拼词时仍只当 1 个字母用。这是打高伤害的主要手段。</view>
           <view class="rule-p">每回合开始自动 +4 金，另有存款利息：每 10 金 +1，最多 +2。备战时点选 1 张字母可以出售（普通 1 金、金星 3 金）。「提示」每回合首次免费，之后每次 2 金。</view>
 
           <view class="rule-h">3. 战斗：伤害怎么算</view>
           <view class="rule-p">拼出合法单词（≥3 字母）并点「攻击」，造成的伤害 =</view>
-          <view class="rule-pre">伤害 = (字母面值之和 + (长度-3)×3 + 长词加成) × 连击倍率 × 羁绊加成</view>
+          <view class="rule-pre">伤害 = (字母面值之和 + (长度-3)×3（长度加成封顶 9 字母） + 长词加成) × 连击倍率 × 羁绊加成</view>
           <view class="rule-pre">连击倍率 = min(2.2, 1 + 0.1 × 本次连击数)</view>
           <view class="rule-pre">实际扣血 = max(1, 伤害 - 护甲)</view>
           <view class="rule-p">连击只在本回合连续拼对时上涨，拼错或换牌清零；稀有字母羁绊、锋刃、破甲类海克斯可穿甲。</view>
@@ -300,12 +294,12 @@
           <view class="rule-p">词灵有护甲，每击先扣护甲值再扣血。词灵还有一条特性，比如只吃 6 字母以上的长词、免疫含 e 的词、只有包含稀有大写字母（J Q X Z）的词才能破甲。</view>
 
           <view class="rule-h">4. 词灵羁绊（按单词的词性算）</view>
-          <view class="rule-p">名词 n. — 2 张：伤害 +15% / 4 张：+30% / 6 张：+50%</view>
-          <view class="rule-p">动词 v. — 2 张：连击步进 +0.10 / 4 张：+0.20 / 6 张：+0.35</view>
-          <view class="rule-p">形容词 a. — 2 张：每回合首个词 +1 金 / 4 张：提示多给 1 个词 / 6 张：商店 -1 金</view>
-          <view class="rule-p">长词 ≥7 — 2 张：伤害 +8 固定 / 4 张：+18 固定</view>
-          <view class="rule-p">稀有 JQ XZ — 2 张：无视护甲 / 3 张：伤害 ×1.5</view>
-          <view class="rule-p">羁绊数字 = 字母区里能拼出该词性单词的字母数量。你拼出一个名词，就有一张名词牌；拼出一个 7 字母的长词，就往长词羁绊里塞一张。所以想吃什么羁绊，就多拼那类词。</view>
+          <view class="rule-p">名词 n.（能拼出 10/25/50 个）— 伤害 +15% / +30% / +50%</view>
+          <view class="rule-p">动词 v.（2/5/10 个）— 连击步进 +0.10 / +0.20 / +0.35</view>
+          <view class="rule-p">形容词 a.（2/5/10 个）— 每回合首个词 +1 金 / 提示多给 1 个词 / 商店 -1 金</view>
+          <view class="rule-p">长词 ≥7（1/4 个）— 伤害 +8 固定 / +18 固定</view>
+          <view class="rule-p">稀有 JQ XZ（2/3 张）— 无视护甲 / 伤害 ×1.5</view>
+          <view class="rule-p">羁绊数字 = 字母区里能拼出的该类核心词数量（稀有羁绊按 J Q X Z 字母的张数计）。字母越全、能拼的词越多，羁绊档位越高；想冲某个羁绊，就往那个方向买字母。</view>
 
           <view class="rule-h">5. 遗物</view>
           <view class="rule-p">通关第 3、6 回合后各三选一。遗物是永久的，比如首词双倍伤害、商店字母 -1 金、字母区 +2、利息上限 +2、免费刷新、送一颗金星等。</view>
@@ -327,8 +321,8 @@
           <view class="rule-p">彩 — 词力共鸣（全词 +25%）、破甲（无视 3 护甲）、狂风（攻击次数 +1）</view>
 
           <view class="rule-h">8. 词库</view>
-          <view class="rule-p">内置 2265 个 3–8 字母常用词，复数、过去式等词形变化也能打，任何词都能打，只是分数高低不同——短的、字母面值低的词伤害低，7–8 字母的长词伤害高。每拼出一个新词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</view>
-          <view class="rule-p">难度档只影响字母区上限、商店格数与词灵血量：入门 14 张 / 5 格 / 血量 ×0.95；进阶 12 张 / 5 格 / ×1.00；挑战 12 张 / 4 格 / ×1.15。</view>
+          <view class="rule-p">内置约 2.8 万个常用英文词（27998 词，3–12 字母），真词都能打，复数、过去式等词形变化也能打，只是分数高低不同——短的、字母面值低的词伤害低，长词伤害高；乱拼的字母串不是词，打不了。其中 2265 个核心词带中文释义，羁绊和词库进度按核心词算；每拼出一个新核心词就永久记入词库并 +1 金，结算时会列出这一回合新学的词。</view>
+          <view class="rule-p">没有难度档：字母区上限 14 张、商店 5 格、词灵血量统一计算。</view>
 
           <view class="btn primary rule-btn" bindtap="onCloseRules">开始牌局</view>
         </view>

@@ -1,7 +1,7 @@
 const engine = require('../../utils/engine.js');
 const {
-  state, settings, TIERS, SYN, SYN_KEYS, TRAITS, ROSTER, RELICS, HEXES,
-  MAX_ROUND, MAX_HEARTS, ALL_WORDS, DICT, VAL, CODEX,
+  state, settings, SYN, SYN_KEYS, TRAITS, ROSTER, RELICS, HEXES,
+  MAX_ROUND, MAX_HEARTS, ALL_WORDS, DICT_SIZE, VAL, CODEX,
   glossOf, wordText
 } = engine;
 
@@ -28,7 +28,7 @@ const PAGE_DATA = {
   wordValid: false,
   preview: 0,
   gloss: null,
-  hand: [],
+  handGroups: [],
   handHint: '',
   handEmpty: false,
   battleLog: [],
@@ -45,9 +45,8 @@ const PAGE_DATA = {
   log: [],
   btn: {play:true, clear:true, swap:true, sell:true, hint:true, start:false, reroll:false, lock:false},
   hintLabel: '提示',
-  tierSel: {starter:false, core:false, hard:false},
   caseSel: {upper:true, lower:false},
-  poolInfo: '2265 词',
+  poolInfo: DICT_SIZE + ' 词',
   modal: null,
   rulesOpen: false
 };
@@ -133,20 +132,27 @@ function buildData(){
     };
   }
 
-  /* 字母区 */
-  const hand = state.hand.map(t => {
-    const ord = state.selected.indexOf(t.id);
-    return {
-      id: t.id,
-      ch: wordText(t.ch),
-      pt: engine.tileValue(t),
-      sel: ord >= 0,
-      ord: ord >= 0 ? ord + 1 : 0,
-      gold: (t.star || 1) > 1,
-      star: (t.star || 1) > 1 ? (t.star >= 9 ? '★★★' : '★') : '',
-      hint: state.hintIds.indexOf(t.id) >= 0
-    };
-  });
+  /* 字母区：相同字母放一起，整组框起来 */
+  const groupMap = {};
+  state.hand.slice()
+    .sort((a, b) => a.ch < b.ch ? -1 : a.ch > b.ch ? 1 : ((b.star || 1) - (a.star || 1)))
+    .forEach(t => { (groupMap[t.ch] = groupMap[t.ch] || []).push(t); });
+  const handGroups = Object.keys(groupMap).sort().map(ch => ({
+    k: ch,
+    tiles: groupMap[ch].map(t => {
+      const ord = state.selected.indexOf(t.id);
+      return {
+        id: t.id,
+        ch: wordText(t.ch),
+        pt: engine.tileValue(t),
+        sel: ord >= 0,
+        ord: ord >= 0 ? ord + 1 : 0,
+        gold: (t.star || 1) > 1,
+        star: (t.star || 1) > 1 ? (t.star >= 9 ? '★★★' : '★') : '',
+        hint: state.hintIds.indexOf(t.id) >= 0
+      };
+    })
+  }));
 
   /* 战报 */
   const battleLog = state.battleLog.map((p, i) => ({
@@ -229,10 +235,10 @@ function buildData(){
     wordValid: valid,
     preview,
     gloss,
-    hand,
+    handGroups,
     handHint: state.hand.length + ' / ' + cap + ' 张' +
-      (prep ? ' · 同字母 3 张自动合成金星' : ' · 字母不消耗，但同一个词每回合只能打一次'),
-    handEmpty: hand.length === 0,
+      (prep ? ' · 同字母框在一起、每种最多 3 张' : ' · 字母不消耗，但同一个词每回合只能打一次'),
+    handEmpty: state.hand.length === 0,
     battleLog,
     battleLogHint: battle ? '拼出单词点「攻击」，伤害会记在这里。' : '还没开战。',
     stats: {
@@ -253,16 +259,11 @@ function buildData(){
     log: state.log.map((t, i) => ({k: i, text: plain(t)})),
     btn,
     hintLabel: state.hintUsed > 0 ? '提示 2g' : '提示',
-    tierSel: {
-      starter: settings.tier === 'starter',
-      core: settings.tier === 'core',
-      hard: settings.tier === 'hard'
-    },
     caseSel: {
       upper: settings.case === 'upper',
       lower: settings.case === 'lower'
     },
-    poolInfo: ALL_WORDS.length + ' 词',
+    poolInfo: DICT_SIZE + ' 词',
     modal: state.modal,
     rulesOpen: false
   };
@@ -313,9 +314,6 @@ Page({
   },
 
   /* ---------- 设置 ---------- */
-  onTier(e){
-    engine.setTier(e.currentTarget.dataset.v);
-  },
   onCase(e){
     engine.setCase(e.currentTarget.dataset.v);
   },
