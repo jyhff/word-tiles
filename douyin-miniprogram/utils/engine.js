@@ -296,7 +296,7 @@ function saveCodex(){ storeSet('wordSpiritCodex', JSON.stringify([...CODEX])); }
 const state = {
   phase:'prep', round:1, gold:START_GOLD, hearts:MAX_HEARTS,
   hand:[], shop:[], locked:false, freeRolls:0, freeSwaps:0,
-  enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[], usedWords:[],
+  enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[],
   selected:[], relics:[], hexes:[], city:null, last:null, over:false, won:false,
   msg:'', msgType:'', shopMsg:'', shopWarn:false, newWords:[], hintIdx:0, hintUsed:0, hintIds:[],
   modal:null, log:[], totalDmg:0, syn:null
@@ -580,7 +580,7 @@ function startRun(){
   state.over = false; state.won = false; state.battleLog = []; state.log = [];
   state.msg = ''; state.msgType = ''; state.shopMsg = ''; state.shopWarn = false;
   state.hintIdx = 0; state.hintIds = []; state.last = null; state.newWords = []; state.combo = 0; state.hits = 0;
-  state.usedWords = []; state.totalDmg = 0; state.hintUsed = 0; state.modal = null;
+  state.totalDmg = 0; state.hintUsed = 0; state.modal = null;
   state.city = CITIES[rnd(CITIES.length)];
   state.gold += cityFx().gold || 0;
   const start = HAND_CAP - 4;
@@ -599,7 +599,7 @@ function beginRound(){
   state.phase = 'prep';
   state.selected = []; state.combo = 0; state.hits = 0; state.battleDmg = 0;
   state.battleLog = []; state.hintIdx = 0; state.hintIds = []; state.msg = ''; state.msgType = '';
-  state.shopMsg = ''; state.shopWarn = false; state.newWords = []; state.usedWords = [];
+  state.shopMsg = ''; state.shopWarn = false; state.newWords = [];
   state.enemy = makeEnemy(state.round);
   state.freeRolls = owned('freeRoll') ? 1 : 0;
   state.freeSwaps = owned('wildcard') ? 2 : 0;
@@ -625,7 +625,7 @@ function startBattle(){
   if(state.hand.length < 3){ note('字母太少，先买几张。', true); return; }
   if(!formableWords(state.hand).length){ note('这手字母拼不出词，先买几张或换个字母。', true); return; }
   state.phase = 'battle';
-  state.hits = 0; state.combo = 0; state.battleDmg = 0; state.usedWords = [];
+  state.hits = 0; state.combo = 0; state.battleDmg = 0;
   state.battleLog = []; state.selected = []; state.msg = ''; state.msgType = ''; state.hintIds = [];
   refreshSyn();
   pushLog('开战：' + state.enemy.name + '（' + TRAITS[state.enemy.trait].desc + '）。');
@@ -669,7 +669,6 @@ function attack(){
   const w = currentWord();
   if(w.length < 3){ note('至少拼 3 个字母。', true); return; }
   if(!isWord(w)){ const near = nearWord(w); note('「' + wordText(w) + '」不在词库' + (near ? '，试试「' + wordText(near) + '」？' : '，换个拼法。'), true); breakCombo(); emit(); return; }
-  if(state.usedWords.indexOf(w) >= 0){ note('「' + wordText(w) + '」本回合已经打过了，换个词。', true); return; }
   const gate = TRAITS[state.enemy.trait].gate(w);
   if(gate){ note(gate, true); breakCombo(); emit(); return; }
 
@@ -692,7 +691,6 @@ function attack(){
 
   state.hits += 1;
   state.combo += 1;
-  state.usedWords.push(w);
   state.enemy.hp = Math.max(0, state.enemy.hp - loss);
   state.battleDmg += loss;
   state.totalDmg = (state.totalDmg || 0) + loss;
@@ -701,8 +699,11 @@ function attack(){
 
   state.selected = []; state.hintIdx = 0; state.hintIds = [];
 
+  // 伤害/扣血已结算，再消耗打出的字母并摸等量新牌（击杀也摸，手牌带进下一回合；不影响本回合结算）
+  const drawn = consumeAndDraw(selTiles);
   pushLog('攻击 ' + wordText(w) + '：' + dmg + ' 伤害' +
-    (eff ? ' − ' + eff + ' 护甲' : (pierce ? '（破甲）' : '')) + ' → 扣血 ' + loss + '。');
+    (eff ? ' − ' + eff + ' 护甲' : (pierce ? '（破甲）' : '')) + ' → 扣血 ' + loss + '。' +
+    '打出的字母消耗，摸到 ' + drawn.map(t => wordText(t.ch)).join(' ') + '。');
 
   if(state.enemy.trait === 'regen' && state.enemy.hp > 0){
     state.enemy.hp = Math.min(state.enemy.max, state.enemy.hp + 4);
@@ -715,6 +716,35 @@ function attack(){
   if(state.hits >= hitsPerRound()) return loseRound();
   emit();
   checkStuck();
+}
+/* ---------- 消耗摸牌 ---------- */
+// 成功攻击后：打出的字母移除（金星也消耗），随机摸等量新牌补上。
+// 摸牌用 randomTile 的权重并遵守每种最多 3 张；摸到的字母多重集与打出的完全相同时重摸（上限 20 次防死循环，超限接受最后一组保手牌数不变）。
+// 摸完走 mergeTray：凑齐 3 张同字母同星级照常自动合成金星（手牌数会因此减少，与买牌/换牌一致）。
+function consumeAndDraw(selTiles){
+  const played = selTiles.map(t => t.ch).sort().join('');
+  const ids = selTiles.map(t => t.id);
+  state.hand = state.hand.filter(t => ids.indexOf(t.id) < 0);
+  let drawn = [];
+  for(let attempt = 0; attempt < 20; attempt++){
+    drawn = [];
+    for(let i = 0; i < selTiles.length; i++){
+      const t = randomTile();
+      drawn.push(t); state.hand.push(t);
+    }
+    if(drawn.map(t => t.ch).sort().join('') !== played) break;
+    const dids = drawn.map(t => t.id);
+    state.hand = state.hand.filter(t => dids.indexOf(t.id) < 0);
+    drawn = [];
+  }
+  if(!drawn.length){
+    for(let i = 0; i < selTiles.length; i++){
+      const t = randomTile();
+      drawn.push(t); state.hand.push(t);
+    }
+  }
+  mergeTray();
+  return drawn;
 }
 function checkStuck(){
   if(state.phase !== 'battle' || state.over) return;
@@ -752,7 +782,7 @@ function swapOne(){
   if(state.selected.length !== 1){ note('选中 1 张字母再换。', true); return; }
   const freeUse = state.freeSwaps > 0;
   const gate = TRAITS[state.enemy.trait].gate;
-  const rescue = !formableWords(state.hand).filter(w => state.usedWords.indexOf(w) < 0 && !gate(w)).length;
+  const rescue = !formableWords(state.hand).filter(w => !gate(w)).length;
   if(!freeUse && !rescue && state.gold < 1){ note('换字母要 1 金。', true); return; }
   const id = state.selected[0];
   const i = state.hand.findIndex(t => t.id === id);
@@ -770,7 +800,7 @@ function hint(){
   if(state.over || state.phase !== 'battle') return;
   const gate = TRAITS[state.enemy.trait].gate;
   const list = formableWords(state.hand)
-    .filter(w => !gate(w) && state.usedWords.indexOf(w) < 0)
+    .filter(w => !gate(w))
     .map(w => ({w, dmg: damageOf(w)}))
     .sort((a, b) => b.dmg - a.dmg || b.w.length - a.w.length || (a.w < b.w ? -1 : 1));
   if(!list.length){ note('这手字母拼不出能打它的词，换几张试试。', true); return; }

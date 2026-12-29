@@ -237,7 +237,7 @@ function buildData(){
     gloss,
     handGroups,
     handHint: state.hand.length + ' / ' + cap + ' 张' +
-      (prep ? ' · 同字母框在一起、每种最多 3 张' : ' · 字母不消耗，但同一个词每回合只能打一次'),
+      (prep ? ' · 同字母框在一起、每种最多 3 张' : ' · 打出的字母会被消耗，并摸等量新牌'),
     handEmpty: state.hand.length === 0,
     battleLog,
     battleLogHint: battle ? '拼出单词点「攻击」，伤害会记在这里。' : '还没开战。',
