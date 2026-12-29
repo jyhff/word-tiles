@@ -4815,7 +4815,7 @@ const state = {
   hand:[], shop:[], locked:false, freeRolls:0, freeSwaps:0,
   enemy:null, hits:0, combo:0, battleDmg:0, battleLog:[], usedWords:[],
   selected:[], relics:[], hexes:[], city:null, last:null, over:false, won:false,
-  msg:'', msgType:'', newWords:[], hintIdx:0, hintUsed:0, log:[], rollCost:2
+  msg:'', msgType:'', newWords:[], hintIdx:0, hintUsed:0, hintIds:[], log:[], rollCost:2
 };
 
 function cityFx(){ return state.city ? state.city.fx : {}; }
@@ -5229,6 +5229,7 @@ function highlightWord(w){
     if(!t) continue;
     used.add(t.id); ids.push(t.id);
   }
+  state.hintIds = ids;
   document.querySelectorAll('.ltile').forEach(e => {
     e.classList.toggle('hint', ids.indexOf(Number(e.dataset.id)) >= 0);
   });
